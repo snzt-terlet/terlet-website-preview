@@ -243,7 +243,7 @@ document.getElementById('home-news').innerHTML=news.slice(0,3).map(card).join(''
 document.getElementById('news').innerHTML=news.map(card).join('');
 // Nieuws uit Google Sheet: vul hieronder het ID van de sheet in (uit de link: /spreadsheets/d/<ID>/...).
 // Kolommen (rij 1): Datum, Titel, Tekst, Foto, Link. Foto en Link mogen leeg blijven.
-const NEWS_SHEET_ID='';
+const NEWS_SHEET_ID='1flgvtY7m8j7sZFKBplBnn0oTuOrppT_CmdE4gwHQovc';
 if(NEWS_SHEET_ID){
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>{u=String(u||'').trim();if(!/^https:\/\//i.test(u))return '';const m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:u};
