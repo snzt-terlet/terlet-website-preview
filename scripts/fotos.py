@@ -4,7 +4,7 @@ import io, json, os, sys, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from documenten import entries, get
 
-FOLDER = ""
+FOLDER = "1UaZfaQgEddpM0yPhkukKNjDwTPaZU37_"
 EXT = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".gif", ".tif", ".tiff")
 
 def main(out="fotos.json", folder_dir="fotos"):
