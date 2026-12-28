@@ -106,6 +106,7 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <div style="background:#fff" class="band"><div class="wrap">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px"><h2 style="font-size:34px">Binnenkort op Terlet</h2><a href="#agenda" class="more">Volledige agenda →</a></div>
 <div id="home-agenda"></div>
+<div class="grid" id="home-agenda-items" hidden></div>
 </div></div>
 </section>
 
@@ -262,6 +263,15 @@ document.getElementById('news').innerHTML=items.map(item).join('');
 }
 const agRow=a=>`<div style="display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)"><span style="font-family:'Space Grotesk';font-weight:700;color:var(--navy);min-width:200px">${F(a[1])}</span><span><b>${a[0]}</b><br><span style="color:var(--soft);font-size:15px">${a[2]}</span></span></div>`;
 document.getElementById('home-agenda').innerHTML=ag.map(agRow).join('');
+// Komende activiteiten uit de Google Agenda (agenda.json wordt elk uur bijgewerkt door GitHub).
+fetch('agenda.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d=s=>{const x=new Date(s.length==10?s+'T12:00:00':s);return x.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Amsterdam'})};
+const tm=s=>new Date(s).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'});
+const items=(j.items||[]).slice(0,3);const box=document.getElementById('home-agenda-items');
+box.innerHTML=items.length?items.map(a=>`<article class="card"><span class="meta">${e(d(a.start))}${a.eind?' – '+e(d(a.eind)):''}${a.heledag?'':' · '+e(tm(a.start))}${a.locatie?' · '+e(a.locatie):''}</span><h3>${e(a.titel)}</h3>${(a.tekst||'').split(/\n+/).filter(Boolean).slice(0,3).map(x=>`<p>${e(x)}</p>`).join('')}</article>`).join(''):'<p style="color:var(--soft)">Er staan op dit moment geen activiteiten gepland.</p>';
+box.hidden=false;document.getElementById('home-agenda').hidden=true;
+}).catch(()=>{});
 (document.getElementById('agenda')||{}).innerHTML=ag.map(agRow).join('');
 document.getElementById('clubs').innerHTML=clubs.map(c=>`<div class="card"><div style="height:72px;border-radius:12px;background:${c[4]?'var(--navy)':'#fff'};border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:52px;max-width:100%;object-fit:contain"></div><h3>${c[0]}</h3><p>Website: <a href="${c[1]}" target="_blank" rel="noopener">${c[1].replace(/^https:\/\/(www\.)?/,'')}</a></p><p>Secretariaat: <a href="mailto:${c[2]}">${c[2]}</a></p></div>`).join('');
 document.getElementById('users').innerHTML=users.map(c=>`<div class="card">${c[4]?`<div style="height:72px;border-radius:12px;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:8px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:56px;max-width:100%;object-fit:contain"></div>`:`<img src="${c[3]}" alt="Foto ${c[0]}" loading="lazy" style="display:block;width:100%;height:120px;object-fit:cover;border-radius:12px">`}<h3>${c[0]}</h3><p>${c[1]}</p><p>Website: <a href="${c[2]}" target="_blank" rel="noopener">${c[2].replace(/^https:\/\/(www\.)?/,'')}</a></p></div>`).join('');
