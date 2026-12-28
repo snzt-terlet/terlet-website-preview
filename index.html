@@ -239,8 +239,27 @@ const clubs=[['Delftsche Studenten Aeroclub (DSA)','https://www.dsaeroclub.nl','
 const users=[['Stichting Vliegende Start','Sleepstarts voor zweefvliegers op Terlet','https://slepenopterlet.nl','logos/vliegende-start.jpg',0],['De Thermiekbel','Grandcafé met panoramaterras op het terrein','https://www.dethermiekbel.nl','logos/thermiekbel.png',1],['Camping Terlet (VOZT)','Overnachten op Terlet, voor zweefvliegers','https://www.campingterlet.nl','logos/camping.jpg',0],['Service Center Terlet','Onderhoud en reparatie van zweefvliegtuigen','https://sct-terlet.nl','logos/sct.jpg',0]];
 const board=[['Secretaris','secretaris@terlet.nl'],['Penningmeester','penningmeester@terlet.nl'],['Terrein','terrein@terlet.nl'],['Gebouwen','gebouwen@terlet.nl'],['Algemeen','bestuur@terlet.nl']];
 const card=n=>`<article class="card"><span class="meta">${F(n.d)} · ${n.c}</span><h3>${F(n.t)}</h3><p>${F(n.b)}</p></article>`;
-document.getElementById('home-news').innerHTML=news.map(card).join('');
+document.getElementById('home-news').innerHTML=news.slice(0,3).map(card).join('');
 document.getElementById('news').innerHTML=news.map(card).join('');
+// Nieuws uit Google Sheet: vul hieronder het ID van de sheet in (uit de link: /spreadsheets/d/<ID>/...).
+// Kolommen (rij 1): Datum, Titel, Tekst, Foto, Link. Foto en Link mogen leeg blijven.
+const NEWS_SHEET_ID='';
+if(NEWS_SHEET_ID){
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{u=String(u||'').trim();if(!/^https:\/\//i.test(u))return '';const m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:u};
+const csv=s=>{const r=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c=='"'){if(s[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);r.push(row);row=[];f=''}else if(c!='\r')f+=c}if(f||row.length){row.push(f);r.push(row)}return r};
+const when=d=>{let m=d.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);return null};
+const nl=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+const item=n=>`<article class="card">${n.f?`<img src="${esc(n.f)}" alt="" loading="lazy" style="display:block;width:100%;max-height:320px;object-fit:cover;border-radius:10px;margin-bottom:6px">`:''}<span class="meta">${esc(n.d)}</span><h3>${esc(n.t)}</h3>${n.b.split(/\n+/).map(x=>`<p>${esc(x)}</p>`).join('')}${n.l?`<a class="more" href="${esc(n.l)}" target="_blank" rel="noopener">Lees meer →</a>`:''}</article>`;
+fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(NEWS_SHEET_ID)}/gviz/tq?tqx=out:csv&headers=1`).then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
+const rows=csv(txt);if(rows.length<2)return;const h=rows[0].map(x=>x.trim().toLowerCase());const col=k=>h.indexOf(k);
+const items=rows.slice(1).map((r,i)=>{const g=k=>col(k)<0?'':(r[col(k)]||'').trim();const dt=when(g('datum'));return{i,dt,d:dt?nl(dt):g('datum'),t:g('titel'),b:g('tekst'),f:safeUrl(g('foto')),l:safeUrl(g('link'))&&g('link')}}).filter(n=>n.t);
+if(!items.length)return;
+items.sort((a,b)=>(b.dt||0)-(a.dt||0)||a.i-b.i);
+document.getElementById('home-news').innerHTML=items.slice(0,3).map(item).join('');
+document.getElementById('news').innerHTML=items.map(item).join('');
+}).catch(()=>{});
+}
 const agRow=a=>`<div style="display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)"><span style="font-family:'Space Grotesk';font-weight:700;color:var(--navy);min-width:200px">${F(a[1])}</span><span><b>${a[0]}</b><br><span style="color:var(--soft);font-size:15px">${a[2]}</span></span></div>`;
 document.getElementById('home-agenda').innerHTML=ag.map(agRow).join('');
 (document.getElementById('agenda')||{}).innerHTML=ag.map(agRow).join('');
