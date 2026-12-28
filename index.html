@@ -178,8 +178,10 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <div class="wrap band">
 <h1 style="font-size:clamp(32px,5vw,48px)">Agenda</h1>
 <p class="lead">Wedstrijden, kampen, overleggen en bijzondere vliegdagen op Terlet.</p>
-<div style="margin-top:28px;background:#fff;border:1px dashed #9FB3CC;border-radius:14px;padding:20px;color:var(--soft);font-size:15px">In de echte site staat hier de gedeelde Google Agenda “Terlet agenda”. Wat het bestuur daarin zet, verschijnt meteen op de website.</div>
-<div id="agenda" style="margin-top:12px"></div>
+<div style="margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden">
+<iframe src="https://calendar.google.com/calendar/embed?src=c_ae71c9efbd6dab3baf38117d4f769cfcfdd23f69a28116cd6d508b415aea71a7%40group.calendar.google.com&amp;ctz=Europe%2FAmsterdam&amp;hl=nl&amp;mode=AGENDA&amp;showTitle=0&amp;showPrint=0&amp;showTabs=1&amp;showCalendars=0" title="Agenda Terlet" style="border:0;display:block;width:100%;height:600px" loading="lazy"></iframe>
+</div>
+<p style="margin-top:12px;font-size:15px;color:var(--soft)">Zet de agenda in je eigen Google Agenda: <a href="https://calendar.google.com/calendar/u/0?cid=Y19hZTcxYzllZmJkNmRhYjNiYWYzODExN2Q0Zjc2OWNmY2ZkZDIzZjY5YTI4MTE2Y2Q2ZDUwOGI0MTVhZWE3MWE3QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20" target="_blank" rel="noopener">abonneren</a>.</p>
 </div>
 </section>
 
@@ -244,7 +246,7 @@ document.getElementById('home-news').innerHTML=news.map(card).join('');
 document.getElementById('news').innerHTML=news.map(card).join('');
 const agRow=a=>`<div style="display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)"><span style="font-family:'Space Grotesk';font-weight:700;color:var(--navy);min-width:200px">${F(a[1])}</span><span><b>${a[0]}</b><br><span style="color:var(--soft);font-size:15px">${a[2]}</span></span></div>`;
 document.getElementById('home-agenda').innerHTML=ag.map(agRow).join('');
-document.getElementById('agenda').innerHTML=ag.map(agRow).join('');
+(document.getElementById('agenda')||{}).innerHTML=ag.map(agRow).join('');
 document.getElementById('clubs').innerHTML=clubs.map(c=>`<div class="card"><div style="height:72px;border-radius:12px;background:${c[4]?'var(--navy)':'#fff'};border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:52px;max-width:100%;object-fit:contain"></div><h3>${c[0]}</h3><p>Website: <a href="${c[1]}" target="_blank" rel="noopener">${c[1].replace(/^https:\/\/(www\.)?/,'')}</a></p><p>Secretariaat: <a href="mailto:${c[2]}">${c[2]}</a></p></div>`).join('');
 document.getElementById('users').innerHTML=users.map(c=>`<div class="card">${c[4]?`<div style="height:72px;border-radius:12px;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:8px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:56px;max-width:100%;object-fit:contain"></div>`:`<img src="${c[3]}" alt="Foto ${c[0]}" loading="lazy" style="display:block;width:100%;height:120px;object-fit:cover;border-radius:12px">`}<h3>${c[0]}</h3><p>${c[1]}</p><p>Website: <a href="${c[2]}" target="_blank" rel="noopener">${c[2].replace(/^https:\/\/(www\.)?/,'')}</a></p></div>`).join('');
 document.getElementById('board').innerHTML=board.map(b=>`<tr><td><b>${b[0]}</b></td><td>${b[1]}</td></tr>`).join('');
