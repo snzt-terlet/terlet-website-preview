@@ -86,8 +86,15 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .lift{margin-top:-64px;position:relative}
 .lift .card{border:0;box-shadow:0 8px 24px rgba(11,37,69,.12)}
 @media(max-width:760px){.hero .art{opacity:.35}}
+.hero-photos{position:absolute;inset:0}
+.hero-photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.hero-photos img.on{opacity:1}
+.hero-photos::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,37,69,.88) 0%,rgba(11,37,69,.6) 50%,rgba(11,37,69,.25) 100%)}
+@media(max-width:760px){.hero-photos::after{background:rgba(11,37,69,.7)}}
+.hero.has-photos .art{display:none}
 </style>
 <div class="hero">
+<div class="hero-photos" id="hero-photos" aria-hidden="true"></div>
 <svg class="art" viewBox="0 0 900 380" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M380 370c-40-70 40-110 0-180s40-110 0-180M540 370c-40-70 40-110 0-180s40-110 0-180" stroke="#1F4C80" stroke-width="2" stroke-dasharray="6 10"/>
 <ellipse cx="460" cy="160" rx="230" ry="50" stroke="#24578F" stroke-width="1.5"/><ellipse cx="460" cy="160" rx="150" ry="32" stroke="#24578F" stroke-width="1.5"/>
@@ -276,6 +283,17 @@ box.innerHTML=items.length?items.slice(0,3).map(a=>agCard(a,3)).join(''):none;
 box.hidden=false;document.getElementById('home-agenda').hidden=true;
 document.getElementById('agenda-list').innerHTML=items.length?items.map(a=>agCard(a,20)).join(''):none;
 }).catch(()=>{document.getElementById('agenda-list').innerHTML='<p style="color:var(--soft)">De agenda kan nu niet worden geladen. Probeer het later opnieuw.</p>'});
+// Foto's op de homepage: fotos.json wordt elk kwartier bijgewerkt vanuit de Drive-map 'fotos'.
+fetch('fotos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+const list=(j.items||[]).filter(f=>/^fotos\/[\w-]+\.jpg$/.test(f.src));if(!list.length)return;
+const box=document.getElementById('hero-photos');
+const imgs=list.map((f,i)=>{const im=document.createElement('img');im.alt='';im.decoding='async';if(i==0)im.src=f.src;box.appendChild(im);return im});
+const first=imgs[0];const start=()=>{first.classList.add('on');box.closest('.hero').classList.add('has-photos')};
+if(first.complete&&first.naturalWidth)start();else first.onload=start;
+if(imgs.length<2)return;let k=0;
+const pre=n=>{const im=imgs[n%imgs.length];if(!im.src)im.src=list[n%imgs.length].src};pre(1);
+setInterval(()=>{if(document.hidden)return;const nx=(k+1)%imgs.length;const im=imgs[nx];if(!im.complete){return}imgs[k].classList.remove('on');im.classList.add('on');k=nx;pre(k+1)},5000);
+}).catch(()=>{});
 const viewer=document.getElementById('viewer'),vf=document.getElementById('viewer-frame');
 const closeViewer=()=>{viewer.hidden=true;vf.src='about:blank';document.body.style.overflow=''};
 document.getElementById('viewer-close').onclick=closeViewer;

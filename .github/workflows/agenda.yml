@@ -1,4 +1,4 @@
-name: Agenda en documenten bijwerken
+name: Agenda, documenten en foto's bijwerken
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -17,8 +17,10 @@ jobs:
           python-version: "3.12"
       - run: python scripts/agenda.py agenda.json
       - run: python scripts/documenten.py documenten.json
+      - run: pip install pillow pillow-heif
+      - run: python scripts/fotos.py fotos.json fotos
       - run: |
-          git add agenda.json documenten.json
+          git add -A agenda.json documenten.json fotos.json fotos
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
