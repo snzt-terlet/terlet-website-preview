@@ -18,7 +18,7 @@ def main(out="fotos.json", folder_dir="fotos"):
         except ImportError:
             pass
         files = [e for e in entries(get(f"https://drive.google.com/embeddedfolderview?id={FOLDER}"))
-                 if not e["map"] and e["naam"].lower().endswith(EXT)]
+                 if not e["map"]]  # ook bestanden zonder extensie; geen afbeelding = overslaan
         files.sort(key=lambda e: e["naam"].lower())
         for e in files:
             dest = os.path.join(folder_dir, e["id"] + ".jpg")
