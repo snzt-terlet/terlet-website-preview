@@ -280,15 +280,19 @@ const dNL=s=>new Date(s.length==10?s+'T12:00:00':s).toLocaleDateString('nl-NL',{
 const tNL=s=>new Date(s).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'});
 const agCard=(a,max)=>`<article class="card"><span class="meta">${esc2(dNL(a.start))}${a.eind?' – '+esc2(dNL(a.eind)):''}${a.heledag?'':' · '+esc2(tNL(a.start))}${a.locatie?' · '+esc2(a.locatie):''}</span><h3>${esc2(a.titel)}</h3>${(a.tekst||'').split(/\n+/).filter(Boolean).slice(0,max).map(x=>`<p>${esc2(x)}</p>`).join('')}</article>`;
 const none='<p style="color:var(--soft)">Er staan op dit moment geen activiteiten gepland.</p>';
-fetch('agenda.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+// Live gegevens via Google Apps Script (zie apps-script/Code.gs). Leeg = alleen de bestanden die GitHub bijwerkt.
+const API_URL='';
+const live=API_URL?fetch(API_URL).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null):Promise.resolve(null);
+const getData=k=>live.then(d=>d&&d[k]&&Array.isArray(d[k].items)?d[k]:fetch(k+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}));
+getData('agenda').then(j=>{
 const items=j.items||[];const box=document.getElementById('home-agenda-items');
 box.innerHTML=items.length?items.slice(0,3).map(a=>agCard(a,3)).join(''):none;
 box.hidden=false;document.getElementById('home-agenda').hidden=true;
 document.getElementById('agenda-list').innerHTML=items.length?items.map(a=>agCard(a,20)).join(''):none;
 }).catch(()=>{document.getElementById('agenda-list').innerHTML='<p style="color:var(--soft)">De agenda kan nu niet worden geladen. Probeer het later opnieuw.</p>'});
 // Foto's op de homepage: fotos.json wordt elk kwartier bijgewerkt vanuit de Drive-map 'fotos'.
-fetch('fotos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-const list=(j.items||[]).filter(f=>/^fotos\/[\w-]+\.jpg$/.test(f.src));if(!list.length)return;
+getData('fotos').then(j=>{
+const list=(j.items||[]).filter(f=>/^fotos\/[\w-]+\.jpg$/.test(f.src)||/^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=w\d+$/.test(f.src));if(!list.length)return;
 const slideshow=(box,onStart)=>{
 const imgs=list.map((f,i)=>{const im=document.createElement('img');im.alt='';im.decoding='async';if(i==0)im.src=f.src;box.appendChild(im);return im});
 const first=imgs[0];const start=()=>{first.classList.add('on');onStart()};
@@ -303,7 +307,7 @@ const closeViewer=()=>{viewer.hidden=true;vf.src='about:blank';document.body.sty
 document.getElementById('viewer-close').onclick=closeViewer;
 viewer.addEventListener('click',ev=>{if(ev.target===viewer)closeViewer()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!viewer.hidden)closeViewer()});
-fetch('documenten.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+getData('documenten').then(j=>{
 const items=(j.items||[]).filter(d=>/^[\w-]+$/.test(d.id));const box=document.getElementById('docs');
 if(!items.length){box.innerHTML='<p style="color:var(--soft)">Er staan nog geen documenten online.</p>';return}
 let html='',last=null;
