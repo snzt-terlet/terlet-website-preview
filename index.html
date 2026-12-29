@@ -96,8 +96,8 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .hero.has-photos h1,.hero.has-photos p{text-shadow:0 1px 3px rgba(0,0,0,.55)}
 .hero.has-photos .art{display:none}
 </style>
-<div class="hero">
-<div class="hero-photos" id="hero-photos" aria-hidden="true"></div>
+<div class="hero has-photos">
+<div class="hero-photos" aria-hidden="true"><img src="images/home-regenboog.jpg" alt="" class="on" fetchpriority="high"></div>
 <svg class="art" viewBox="0 0 900 380" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M380 370c-40-70 40-110 0-180s40-110 0-180M540 370c-40-70 40-110 0-180s40-110 0-180" stroke="#1F4C80" stroke-width="2" stroke-dasharray="6 10"/>
 <ellipse cx="460" cy="160" rx="230" ry="50" stroke="#24578F" stroke-width="1.5"/><ellipse cx="460" cy="160" rx="150" ry="32" stroke="#24578F" stroke-width="1.5"/>
@@ -296,7 +296,6 @@ if(first.complete&&first.naturalWidth)start();else first.onload=start;
 if(imgs.length<2)return;let k=0;
 const pre=n=>{const im=imgs[n%imgs.length];if(!im.src)im.src=list[n%imgs.length].src};pre(1);
 setInterval(()=>{if(document.hidden)return;const nx=(k+1)%imgs.length;const im=imgs[nx];if(!im.complete)return;imgs[k].classList.remove('on');im.classList.add('on');k=nx;pre(k+1)},5000);};
-const hb=document.getElementById('hero-photos');slideshow(hb,()=>hb.closest('.hero').classList.add('has-photos'));
 const ob=document.getElementById('over-photos');ob.textContent="";slideshow(ob,()=>{});
 }).catch(()=>{});
 const viewer=document.getElementById('viewer'),vf=document.getElementById('viewer-frame');
