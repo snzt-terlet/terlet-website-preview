@@ -1,6 +1,6 @@
 """Leest de openbare Drive-map 'Openbaar' en schrijft de bestandenlijst naar documenten.json.
 Gebruikt de openbare mapweergave van Google Drive, dus er is geen API-sleutel nodig."""
-import html, json, re, sys, urllib.request
+import html, json, os, re, sys, urllib.request
 
 FOLDER = "1wB3RXqnUNY2Pz-HDodSp3Eb8Yb4ki13Z"
 
@@ -37,12 +37,53 @@ def walk(folder, prefix="", depth=0):
             items.append({"id": e["id"], "naam": e["naam"], "map": prefix.rstrip(" /"), "gewijzigd": e["gewijzigd"]})
     return items
 
+TYPES = {"application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
+MAX = 40 * 1024 * 1024
+
+def fetch_file(fid):
+    """Haalt een openbaar Drive-bestand op; Google Docs/Sheets/Slides worden als pdf geexporteerd."""
+    urls = [f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"] + [
+        f"https://docs.google.com/{k}/d/{fid}/export?format=pdf" for k in ("document", "spreadsheets", "presentation")]
+    for u in urls:
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (terlet-website)"}), timeout=120)
+            ctype = r.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            data = r.read(MAX + 1)
+        except Exception:
+            continue
+        if len(data) > MAX or ctype.startswith("text/html"):
+            continue
+        if data[:4] == b"%PDF":
+            ctype = "application/pdf"
+        return data, ctype
+    return None, None
+
+def download(items, folder="docs"):
+    os.makedirs(folder, exist_ok=True)
+    keep = set()
+    for i in items:
+        data, ctype = fetch_file(i["id"])
+        ext = TYPES.get(ctype)
+        if not data or not ext:
+            i["src"], i["type"] = "", ""
+            print("niet opgehaald:", i["naam"], ctype)
+            continue
+        name = f"{i['id']}.{ext}"
+        with open(os.path.join(folder, name), "wb") as f:
+            f.write(data)
+        keep.add(name)
+        i["src"], i["type"] = f"{folder}/{name}", ("pdf" if ext == "pdf" else "img")
+    for f in os.listdir(folder):
+        if f not in keep and f != ".gitkeep":
+            os.remove(os.path.join(folder, f))
+
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "documenten.json"
     if len(sys.argv) > 2:  # test met een opgeslagen pagina
         items = [dict(i, map="") for i in entries(open(sys.argv[2], encoding="utf-8").read()) if not i["map"]]
     else:
         items = walk(FOLDER)
+        download(items)
     items.sort(key=lambda i: (i["map"], i["naam"].lower()))
     json.dump({"items": items}, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(items)} documenten")

@@ -20,7 +20,7 @@ jobs:
       - run: pip install pillow pillow-heif
       - run: python scripts/fotos.py fotos.json fotos
       - run: |
-          git add -A agenda.json documenten.json fotos.json fotos
+          git add -A agenda.json documenten.json fotos.json fotos docs
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

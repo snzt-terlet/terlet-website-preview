@@ -61,7 +61,7 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <div id="viewer" hidden style="position:fixed;inset:0;z-index:100;background:rgba(10,20,35,.75);display:flex;align-items:center;justify-content:center;padding:16px">
 <div style="background:#fff;border-radius:14px;width:min(1000px,100%);height:min(90vh,100%);display:flex;flex-direction:column;overflow:hidden">
 <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)"><b id="viewer-title" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--navy)"></b><button id="viewer-close" type="button" aria-label="Sluiten" style="border:0;background:#EEF3F9;border-radius:8px;min-width:44px;min-height:44px;font-size:22px;cursor:pointer">×</button></div>
-<iframe id="viewer-frame" title="Document" style="flex:1;border:0;width:100%"></iframe>
+<div id="viewer-body" style="flex:1;overflow:auto;background:#E9EEF4;-webkit-overflow-scrolling:touch"></div>
 </div></div>
 <div class="preview">Voorbeeldversie van de nieuwe website, alleen ter beoordeling door het bestuur. Geel gemarkeerde tekst moet nog worden ingevuld.</div>
 <header>
@@ -302,19 +302,34 @@ const pre=n=>{const im=imgs[n%imgs.length];if(!im.src)im.src=list[n%imgs.length]
 setInterval(()=>{if(document.hidden)return;const nx=(k+1)%imgs.length;const im=imgs[nx];if(!im.complete)return;imgs[k].classList.remove('on');im.classList.add('on');k=nx;pre(k+1)},5000);};
 const ob=document.getElementById('over-photos');ob.textContent="";slideshow(ob,()=>{});
 }).catch(()=>{});
-const viewer=document.getElementById('viewer'),vf=document.getElementById('viewer-frame');
-const closeViewer=()=>{viewer.hidden=true;vf.src='about:blank';document.body.style.overflow=''};
+const openDoc=async(src,type,name)=>{
+document.getElementById('viewer-title').textContent=name;viewer.hidden=false;document.body.style.overflow='hidden';
+const job=++vjob;vb.innerHTML='<p style="padding:20px;color:var(--soft)">Document wordt geladen…</p>';
+const dl=`<p style="padding:12px 16px;margin:0;font-size:14px"><a href="${src}" download>Download het bestand</a></p>`;
+if(type==='img'){vb.innerHTML=`<img src="${src}" alt="" style="display:block;max-width:100%;margin:0 auto">`+dl;return}
+try{
+const pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.mjs';
+const pdf=await pdfjs.getDocument(src).promise;if(job!==vjob)return;vb.innerHTML='';
+const w=Math.min(vb.clientWidth-16,1000);const ratio=window.devicePixelRatio||1;
+for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);if(job!==vjob)return;
+const v1=page.getViewport({scale:1});const vp=page.getViewport({scale:w/v1.width*ratio});
+const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText=`display:block;width:${w}px;max-width:100%;margin:8px auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)`;
+vb.appendChild(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+vb.insertAdjacentHTML('beforeend',dl);
+}catch(e){if(job===vjob)vb.innerHTML='<p style="padding:20px">Dit document kan hier niet worden getoond.</p>'+dl}};
+const viewer=document.getElementById('viewer'),vb=document.getElementById('viewer-body');let vjob=0;
+const closeViewer=()=>{viewer.hidden=true;vjob++;vb.innerHTML='';document.body.style.overflow=''};
 document.getElementById('viewer-close').onclick=closeViewer;
 viewer.addEventListener('click',ev=>{if(ev.target===viewer)closeViewer()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!viewer.hidden)closeViewer()});
-getData('documenten').then(j=>{
-const items=(j.items||[]).filter(d=>/^[\w-]+$/.test(d.id));const box=document.getElementById('docs');
+fetch('documenten.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+const items=(j.items||[]).filter(d=>/^[\w-]+$/.test(d.id)&&/^docs\/[\w-]+\.(pdf|png|jpg|gif|webp)$/.test(d.src||''));const box=document.getElementById('docs');
 if(!items.length){box.innerHTML='<p style="color:var(--soft)">Er staan nog geen documenten online.</p>';return}
 let html='',last=null;
 for(const d of items){if(d.map!==last){html+=d.map?`<h2 style="font-size:20px;margin:24px 0 8px">${esc2(d.map)}</h2>`:'';last=d.map}
-html+=`<button type="button" class="doc" data-id="${d.id}" data-name="${esc2(d.naam)}" style="display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;font:inherit;color:var(--navy);cursor:pointer;min-height:52px"><span aria-hidden="true" style="font-size:20px">📄</span><span style="flex:1"><b>${esc2(d.naam)}</b>${d.gewijzigd?`<br><span style="font-size:13px;color:var(--soft)">Bijgewerkt: ${esc2(d.gewijzigd)}</span>`:''}</span><span style="color:var(--navy2);font-weight:600">Bekijken</span></button>`}
+html+=`<button type="button" class="doc" data-src="${d.src}" data-type="${d.type}" data-name="${esc2(d.naam)}" style="display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;font:inherit;color:var(--navy);cursor:pointer;min-height:52px"><span aria-hidden="true" style="font-size:20px">📄</span><span style="flex:1"><b>${esc2(d.naam)}</b>${d.gewijzigd?`<br><span style="font-size:13px;color:var(--soft)">Bijgewerkt: ${esc2(d.gewijzigd)}</span>`:''}</span><span style="color:var(--navy2);font-weight:600">Bekijken</span></button>`}
 box.innerHTML=html;
-box.querySelectorAll('.doc').forEach(b=>b.onclick=()=>{document.getElementById('viewer-title').textContent=b.dataset.name;vf.src='https://drive.google.com/file/d/'+b.dataset.id+'/preview';viewer.hidden=false;document.body.style.overflow='hidden'});
+box.querySelectorAll('.doc').forEach(b=>b.onclick=()=>openDoc(b.dataset.src,b.dataset.type,b.dataset.name));
 }).catch(()=>{document.getElementById('docs').innerHTML='<p style="color:var(--soft)">De documenten kunnen nu niet worden geladen. Probeer het later opnieuw.</p>'});
 (document.getElementById('agenda')||{}).innerHTML=ag.map(agRow).join('');
 document.getElementById('clubs').innerHTML=clubs.map(c=>`<div class="card"><a href="${c[1]}" target="_blank" rel="noopener" aria-label="Website ${c[0]}" style="display:block"><div style="height:72px;border-radius:12px;background:${c[4]?'var(--navy)':'#fff'};border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:52px;max-width:100%;object-fit:contain"></div></a><h3>${c[0]}</h3><p>Website: <a href="${c[1]}" target="_blank" rel="noopener">${c[1].replace(/^https:\/\/(www\.)?/,'')}</a></p>${c[2].startsWith('https://')?`<p>Contact: <a href="${c[2]}" target="_blank" rel="noopener">contactformulier</a></p>`:`<p>Secretariaat: <a href="mailto:${c[2]}">${c[2]}</a></p>`}</div>`).join('');
