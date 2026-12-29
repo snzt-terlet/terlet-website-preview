@@ -22,7 +22,7 @@ def main(out="fotos.json", folder_dir="fotos"):
         files.sort(key=lambda e: e["naam"].lower())
         for e in files:
             dest = os.path.join(folder_dir, e["id"] + ".jpg")
-            if not os.path.exists(dest):
+            if True:  # altijd opnieuw ophalen, zodat een vervangen foto ook wordt bijgewerkt
                 try:
                     req = urllib.request.Request(
                         f"https://drive.usercontent.google.com/download?id={e['id']}&export=download",
