@@ -87,7 +87,7 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .lift .card{border:0;box-shadow:0 8px 24px rgba(11,37,69,.12)}
 @media(max-width:760px){.hero .art{opacity:.35}}
 .hero-photos{position:absolute;inset:0}
-.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}
 .slides img.on{opacity:1}
 .hero-photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
 .hero-photos img.on{opacity:1}
@@ -143,7 +143,7 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <h2 style="font-size:24px;margin-top:32px">Niet openbaar toegankelijk</h2>
 <p>Het terrein is niet openbaar toegankelijk. Wil je een kijkje nemen of meevliegen? Neem dan contact op met een van de clubs, of kom langs bij De Thermiekbel.</p>
 </div>
-<div id="over-photos" class="slides" style="flex:1 1 380px;aspect-ratio:4/3;background:var(--sky);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--soft);position:relative;overflow:hidden">Hier komt een luchtfoto van het terrein</div>
+<div id="over-photos" class="slides" style="flex:1 1 380px;aspect-ratio:4/3;transition:aspect-ratio .6s ease;background:var(--sky);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--soft);position:relative;overflow:hidden">Hier komt een luchtfoto van het terrein</div>
 </div>
 </div>
 </section>
@@ -306,13 +306,14 @@ document.getElementById('agenda-list').innerHTML=items.length?items.map(a=>agCar
 // Foto's op de homepage: fotos.json wordt elk kwartier bijgewerkt vanuit de Drive-map 'fotos'.
 getData('fotos').then(j=>new Promise(res=>{const f=(j.items||[])[0];if(!f||!/^https:/.test(f.src))return res(j);const im=new Image();const fb=()=>fetch('fotos.json',{cache:'no-store'}).then(r=>r.json()).then(res).catch(()=>res(j));const to=setTimeout(fb,6000);im.onload=()=>{clearTimeout(to);res(j)};im.onerror=()=>{clearTimeout(to);fb()};im.src=f.src})).then(j=>{
 const list=(j.items||[]).filter(f=>/^fotos\/[\w-]+\.jpg$/.test(f.src)||/^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=w\d+$/.test(f.src));if(!list.length)return;
+const fit=(box,im)=>{if(box.id==='over-photos'&&im.naturalWidth)box.style.aspectRatio=im.naturalWidth+'/'+im.naturalHeight};
 const slideshow=(box,onStart)=>{
 const imgs=list.map((f,i)=>{const im=document.createElement('img');im.alt='';im.decoding='async';if(i==0)im.src=f.src;box.appendChild(im);return im});
-const first=imgs[0];const start=()=>{first.classList.add('on');onStart()};
+const first=imgs[0];const start=()=>{fit(box,first);first.classList.add('on');onStart()};
 if(first.complete&&first.naturalWidth)start();else first.onload=start;
 if(imgs.length<2)return;let k=0;
 const pre=n=>{const im=imgs[n%imgs.length];if(!im.src)im.src=list[n%imgs.length].src};pre(1);
-setInterval(()=>{if(document.hidden)return;const nx=(k+1)%imgs.length;const im=imgs[nx];if(!im.complete)return;imgs[k].classList.remove('on');im.classList.add('on');k=nx;pre(k+1)},5000);};
+setInterval(()=>{if(document.hidden)return;const nx=(k+1)%imgs.length;const im=imgs[nx];if(!im.complete)return;fit(box,im);imgs[k].classList.remove('on');im.classList.add('on');k=nx;pre(k+1)},5000);};
 const ob=document.getElementById('over-photos');ob.textContent="";slideshow(ob,()=>{});
 }).catch(()=>{});
 const openDoc=async(src,type,name)=>{
