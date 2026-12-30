@@ -324,7 +324,7 @@ slideshow(document.getElementById('home-photos'),()=>{});
 const openDoc=async(src,type,name)=>{
 document.getElementById('viewer-title').textContent=name;viewer.hidden=false;document.body.style.overflow='hidden';
 const job=++vjob;vb.innerHTML='<p style="padding:20px;color:var(--soft)">Document wordt geladen…</p>';
-const dl=`<p style="padding:12px 16px;margin:0;font-size:14px"><a href="${src}" download>Download het bestand</a></p>`;
+const dl='';
 if(type==='img'){vb.innerHTML=`<img src="${src}" alt="" style="display:block;max-width:100%;margin:0 auto">`+dl;return}
 try{
 const pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.mjs';
