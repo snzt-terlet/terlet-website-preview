@@ -87,6 +87,9 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .lift .card{border:0;box-shadow:0 8px 24px rgba(11,37,69,.12)}
 @media(max-width:760px){.hero .art{opacity:.35}}
 .hero-photos{position:absolute;inset:0}
+.home-split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+.home-side{position:sticky;top:110px}
+@media(max-width:900px){.home-split{grid-template-columns:1fr}.home-side{position:static}}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}
 .slides img.on{opacity:1}
 .hero-photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
@@ -115,15 +118,16 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <a class="card" href="#piloten" style="background:#FFF7E8"><h3>Havenmeester</h3><p>Vragen over vliegen op Terlet, gastvliegen of een buitenlanding? Neem contact op met de havenmeester.</p><span class="more">Contactgegevens →</span></a>
 <a class="card" href="#documenten"><h3>Documenten</h3><p>Reglementen, het calamiteitenplan en andere stukken voor gebruikers van het terrein.</p><span class="more">Alle documenten →</span></a>
 </div></div>
-<div class="wrap band">
+<div class="wrap band home-split">
+<div class="home-main">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:24px"><h2 style="font-size:34px">Laatste nieuws</h2><a href="#nieuws" class="more">Alle berichten →</a></div>
 <div class="grid" id="home-news"></div>
-</div>
-<div style="background:#fff" class="band"><div class="wrap">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px"><h2 style="font-size:34px">Binnenkort op Terlet</h2><a href="#agenda" class="more">Volledige agenda →</a></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin:56px 0 24px"><h2 style="font-size:34px">Binnenkort op Terlet</h2><a href="#agenda" class="more">Volledige agenda →</a></div>
 <div id="home-agenda"></div>
 <div class="grid" id="home-agenda-items" hidden></div>
-</div></div>
+</div>
+<aside class="home-side" aria-label="Foto's van Terlet"><div id="home-photos" class="slides" style="aspect-ratio:4/3;transition:aspect-ratio .6s ease;background:var(--sky);border-radius:16px;position:relative;overflow:hidden"></div></aside>
+</div>
 </section>
 
 <!-- OVER -->
@@ -306,7 +310,7 @@ document.getElementById('agenda-list').innerHTML=items.length?items.map(a=>agCar
 // Foto's op de homepage: fotos.json wordt elk kwartier bijgewerkt vanuit de Drive-map 'fotos'.
 getData('fotos').then(j=>new Promise(res=>{const f=(j.items||[])[0];if(!f||!/^https:/.test(f.src))return res(j);const im=new Image();const fb=()=>fetch('fotos.json',{cache:'no-store'}).then(r=>r.json()).then(res).catch(()=>res(j));const to=setTimeout(fb,6000);im.onload=()=>{clearTimeout(to);res(j)};im.onerror=()=>{clearTimeout(to);fb()};im.src=f.src})).then(j=>{
 const list=(j.items||[]).filter(f=>/^fotos\/[\w-]+\.jpg$/.test(f.src)||/^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=w\d+$/.test(f.src));if(!list.length)return;
-const fit=(box,im)=>{if(box.id==='over-photos'&&im.naturalWidth)box.style.aspectRatio=im.naturalWidth+'/'+im.naturalHeight};
+const fit=(box,im)=>{if(box.classList.contains('slides')&&im.naturalWidth)box.style.aspectRatio=im.naturalWidth+'/'+im.naturalHeight};
 const slideshow=(box,onStart)=>{
 const imgs=list.map((f,i)=>{const im=document.createElement('img');im.alt='';im.decoding='async';if(i==0)im.src=f.src;box.appendChild(im);return im});
 const first=imgs[0];const start=()=>{fit(box,first);first.classList.add('on');onStart()};
@@ -315,6 +319,7 @@ if(imgs.length<2)return;let k=0;
 const pre=n=>{const im=imgs[n%imgs.length];if(!im.src)im.src=list[n%imgs.length].src};pre(1);
 setInterval(()=>{if(document.hidden)return;const nx=(k+1)%imgs.length;const im=imgs[nx];if(!im.complete)return;fit(box,im);imgs[k].classList.remove('on');im.classList.add('on');k=nx;pre(k+1)},5000);};
 const ob=document.getElementById('over-photos');ob.textContent="";slideshow(ob,()=>{});
+slideshow(document.getElementById('home-photos'),()=>{});
 }).catch(()=>{});
 const openDoc=async(src,type,name)=>{
 document.getElementById('viewer-title').textContent=name;viewer.hidden=false;document.body.style.overflow='hidden';
