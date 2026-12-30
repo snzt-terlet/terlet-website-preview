@@ -331,7 +331,7 @@ const pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions
 const pdf=await pdfjs.getDocument(src).promise;if(job!==vjob)return;vb.innerHTML='';
 const w=Math.min(vb.clientWidth-16,1000);const ratio=window.devicePixelRatio||1;
 for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);if(job!==vjob)return;
-const v1=page.getViewport({scale:1});const vp=page.getViewport({scale:w/v1.width*ratio});
+const v1=page.getViewport({scale:1});let sc=w/v1.width*ratio;const maxPx=4e6;if(v1.width*v1.height*sc*sc>maxPx)sc=Math.sqrt(maxPx/(v1.width*v1.height));const vp=page.getViewport({scale:sc});
 const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText=`display:block;width:${w}px;max-width:100%;margin:8px auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)`;
 vb.appendChild(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
 vb.insertAdjacentHTML('beforeend',dl);
