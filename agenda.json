@@ -7,6 +7,14 @@
    "titel": "Test",
    "tekst": "",
    "locatie": ""
+  },
+  {
+   "start": "2027-04-03T10:00:00+02:00",
+   "eind": "",
+   "heledag": false,
+   "titel": "GPT (voorlopig)",
+   "tekst": "",
+   "locatie": "Thermiekbel"
   }
  ]
 }
