@@ -294,7 +294,7 @@ const tNL=s=>new Date(s).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-di
 const agCard=(a,max)=>`<article class="card"><span class="meta">${esc2(dNL(a.start))}${a.eind?' – '+esc2(dNL(a.eind)):''}${a.heledag?'':' · '+esc2(tNL(a.start))}${a.locatie?' · '+esc2(a.locatie):''}</span><h3>${esc2(a.titel)}</h3>${(a.tekst||'').split(/\n+/).filter(Boolean).slice(0,max).map(x=>`<p>${esc2(x)}</p>`).join('')}</article>`;
 const none='<p style="color:var(--soft)">Er staan op dit moment geen activiteiten gepland.</p>';
 // Live gegevens via Google Apps Script (zie apps-script/Code.gs). Leeg = alleen de bestanden die GitHub bijwerkt.
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbzbkt9IVKOWkXVEH1kZ7JIVG8bn3hKEcmsPnDWn-DdGRGVt7iudU-FVQNOxj2OwLqk/exec';
 const live=API_URL?fetch(API_URL).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null):Promise.resolve(null);
 const getData=k=>live.then(d=>d&&d[k]&&Array.isArray(d[k].items)?d[k]:fetch(k+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}));
 getData('agenda').then(j=>{
@@ -304,7 +304,7 @@ box.hidden=false;document.getElementById('home-agenda').hidden=true;
 document.getElementById('agenda-list').innerHTML=items.length?items.map(a=>agCard(a,20)).join(''):none;
 }).catch(()=>{document.getElementById('agenda-list').innerHTML='<p style="color:var(--soft)">De agenda kan nu niet worden geladen. Probeer het later opnieuw.</p>'});
 // Foto's op de homepage: fotos.json wordt elk kwartier bijgewerkt vanuit de Drive-map 'fotos'.
-getData('fotos').then(j=>{
+getData('fotos').then(j=>new Promise(res=>{const f=(j.items||[])[0];if(!f||!/^https:/.test(f.src))return res(j);const im=new Image();const fb=()=>fetch('fotos.json',{cache:'no-store'}).then(r=>r.json()).then(res).catch(()=>res(j));const to=setTimeout(fb,6000);im.onload=()=>{clearTimeout(to);res(j)};im.onerror=()=>{clearTimeout(to);fb()};im.src=f.src})).then(j=>{
 const list=(j.items||[]).filter(f=>/^fotos\/[\w-]+\.jpg$/.test(f.src)||/^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=w\d+$/.test(f.src));if(!list.length)return;
 const slideshow=(box,onStart)=>{
 const imgs=list.map((f,i)=>{const im=document.createElement('img');im.alt='';im.decoding='async';if(i==0)im.src=f.src;box.appendChild(im);return im});
