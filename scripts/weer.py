@@ -4,7 +4,7 @@ import html, json, re, sys, urllib.request
 from datetime import datetime, timezone
 
 KNMI = 'https://www.knmi.nl/nederland-nu/luchtvaart/'
-METARS = ['EHDL']
+METARS = ['EHDL', 'EHLW', 'EHEH']
 TAFS = ['EHLE', 'EHEH']
 
 def get(url):

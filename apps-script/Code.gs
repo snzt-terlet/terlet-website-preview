@@ -201,7 +201,7 @@ function weer_() {
   const w = pre_(KNMI + 'vliegveldwaarnemingen');
   const v = pre_(KNMI + 'vliegveldverwachtingen');
   const metar = alle_(w, 'METAR'), taf = alle_(v, 'TAF');
-  if (!metar.EHDL) metar.EHDL = awc_('METAR', 'EHDL');
+  ['EHDL', 'EHLW', 'EHEH'].forEach(i => { if (!metar[i]) metar[i] = awc_('METAR', i); });
   ['EHLE', 'EHEH'].forEach(i => { if (!taf[i]) taf[i] = awc_('TAF', i); });
   return {
     opgehaald: new Date().toISOString(),
