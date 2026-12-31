@@ -551,7 +551,7 @@ return wxFile().then(f=>{if(!w)return f;const m={...w,metar:{...f.metar,...w.met
 for(const i of WX_METAR)if(!w.metar[i])m.metar[i]=f.metar[i];for(const i of WX_TAF)if(!(w.taf||{})[i])m.taf[i]=f.taf[i];return m},()=>w||Promise.reject())}).then(w=>{
 const geen=t=>`<p style="color:var(--soft)">${t}</p>`;
 const M=w.metar||{},T=w.taf||{};
-const metars=[['Deelen','EHDL'],['Leeuwarden','EHLW'],M.EHDP?['De Peel','EHDP']:['Eindhoven','EHEH','De Peel geeft nu geen METAR uit; daarom staat hier Eindhoven.']];
+const metars=[['Deelen','EHDL'],['Eindhoven','EHEH'],['Leeuwarden','EHLW']];
 const tafs=[['Lelystad','EHLE'],['Eindhoven','EHEH']];
 const uitleg=L=>`<details class="wx-det"><summary>Uitleg per onderdeel</summary>${L}</details>`;
 const tabs=(id,list,body)=>`<div class="wx-tabs" role="tablist">${list.map((x,i)=>`<button type="button" role="tab" data-g="${id}" data-i="${i}" aria-selected="${i?'false':'true'}">${esc2(x[0])} <span class="wx-soft">${x[1]}</span></button>`).join('')}</div>`+list.map((x,i)=>`<div class="wx-pane" data-g="${id}" data-i="${i}"${i?' hidden':''}>${body(x)}</div>`).join('');
