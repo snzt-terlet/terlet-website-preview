@@ -1,11 +1,11 @@
 """Haalt het KNMI-weerbulletin kleine luchtvaart, de METAR van Deelen en de TAF's
-van Lelystad en De Peel op en schrijft ze naar weer.json."""
+van Lelystad en Eindhoven (plus alle andere KNMI-velden) op en schrijft ze naar weer.json."""
 import html, json, re, sys, urllib.request
 from datetime import datetime, timezone
 
 KNMI = 'https://www.knmi.nl/nederland-nu/luchtvaart/'
 METARS = ['EHDL']
-TAFS = ['EHLE', 'EHDP']
+TAFS = ['EHLE', 'EHEH']
 
 def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'terlet-website'})
@@ -42,8 +42,16 @@ try:
     v = pre(get(KNMI + 'vliegveldverwachtingen'))
 except Exception:
     v = ''
+# Alle velden van de KNMI-pagina's, zodat de website zelf kan kiezen welke hij toont.
+def alle(tekst, soort):
+    r = {}
+    for m in re.finditer(r'\b(%s (?:COR |AMD )?(EH[A-Z]{2})\b.*?)=' % soort, tekst, re.S):
+        r.setdefault(m.group(2), re.sub(r'\s+', ' ', m.group(1)).strip())
+    return r
+out['metar'] = alle(w, 'METAR')
+out['taf'] = alle(v, 'TAF')
 for i in METARS:
-    out['metar'][i] = bericht(w, 'METAR', i) or awc('METAR', i)
+    out['metar'][i] = out['metar'].get(i) or awc('METAR', i)
 for i in TAFS:
-    out['taf'][i] = bericht(v, 'TAF', i) or awc('TAF', i)
+    out['taf'][i] = out['taf'].get(i) or awc('TAF', i)
 json.dump(out, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

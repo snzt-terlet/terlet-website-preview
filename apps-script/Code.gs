@@ -166,7 +166,7 @@ function build_() {
 }
 
 // ---- Zweefvliegweer ----
-// KNMI-weerbulletin kleine luchtvaart, METAR Deelen en TAF Lelystad en De Peel.
+// KNMI-weerbulletin kleine luchtvaart, METAR en TAF van alle KNMI-velden; de website kiest zelf welke hij toont.
 const KNMI = 'https://www.knmi.nl/nederland-nu/luchtvaart/';
 
 function pre_(url) {
@@ -178,9 +178,13 @@ function pre_(url) {
   } catch (e) { return ''; }
 }
 
-function bericht_(tekst, soort, icao) {
-  const m = tekst.match(new RegExp('\\b(' + soort + ' (?:COR |AMD )?' + icao + '\\b[\\s\\S]*?)='));
-  return m ? m[1].replace(/\s+/g, ' ').trim() : null;
+// Alle berichten van één soort, per veld (EHxx), zodat de website zelf kiest welke hij toont.
+function alle_(tekst, soort) {
+  const r = {};
+  const re = new RegExp('\\b(' + soort + ' (?:COR |AMD )?(EH[A-Z]{2})\\b[\\s\\S]*?)=', 'g');
+  let m;
+  while ((m = re.exec(tekst))) if (!r[m[2]]) r[m[2]] = m[1].replace(/\s+/g, ' ').trim();
+  return r;
 }
 
 function awc_(soort, icao) {
@@ -196,10 +200,13 @@ function weer_() {
   const m = b.match(/ZCZC\s*([\s\S]*?)\s*NNNN/);
   const w = pre_(KNMI + 'vliegveldwaarnemingen');
   const v = pre_(KNMI + 'vliegveldverwachtingen');
+  const metar = alle_(w, 'METAR'), taf = alle_(v, 'TAF');
+  if (!metar.EHDL) metar.EHDL = awc_('METAR', 'EHDL');
+  ['EHLE', 'EHEH'].forEach(i => { if (!taf[i]) taf[i] = awc_('TAF', i); });
   return {
     opgehaald: new Date().toISOString(),
     bulletin: (m ? m[1] : b).trim() || null,
-    metar: { EHDL: bericht_(w, 'METAR', 'EHDL') || awc_('METAR', 'EHDL') },
-    taf: { EHLE: bericht_(v, 'TAF', 'EHLE') || awc_('TAF', 'EHLE'), EHDP: bericht_(v, 'TAF', 'EHDP') || awc_('TAF', 'EHDP') }
+    metar: metar,
+    taf: taf
   };
 }
