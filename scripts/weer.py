@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 KNMI = 'https://www.knmi.nl/nederland-nu/luchtvaart/'
 METARS = ['EHDL', 'EHLW', 'EHEH']
-TAFS = ['EHLE', 'EHEH']
+TAFS = ['EHLE', 'EHEH', 'EHLW']
 
 def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'terlet-website'})
