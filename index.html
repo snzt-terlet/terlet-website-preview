@@ -386,14 +386,24 @@ let html='',last=null;
 for(const d of items){if(d.map!==last){html+=d.map?`<h2 style="font-size:20px;margin:24px 0 8px">${esc2(d.map)}</h2>`:'';last=d.map}
 html+=`<button type="button" class="doc" data-src="${d.src}" data-type="${d.type}" data-name="${esc2(d.naam)}" style="display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;font:inherit;color:var(--navy);cursor:pointer;min-height:52px"><span aria-hidden="true" style="font-size:20px">📄</span><span style="flex:1"><b>${esc2(d.naam)}</b>${d.gewijzigd?`<br><span style="font-size:13px;color:var(--soft)">Bijgewerkt: ${esc2(d.gewijzigd)}</span>`:''}</span><span style="color:var(--navy2);font-weight:600">Bekijken</span></button>`}
 box.innerHTML=html;
-box.querySelectorAll('.doc').forEach(b=>b.onclick=()=>openDoc(b.dataset.src,b.dataset.type,b.dataset.name));
+box.querySelectorAll('.doc').forEach(b=>b.onclick=()=>{tel({document:b.dataset.src.replace(/^docs\/|\.\w+$/g,'')});openDoc(b.dataset.src,b.dataset.type,b.dataset.name)});
 }).catch(()=>{document.getElementById('docs').innerHTML='<p style="color:var(--soft)">De documenten kunnen nu niet worden geladen. Probeer het later opnieuw.</p>'});
 (document.getElementById('agenda')||{}).innerHTML=ag.map(agRow).join('');
 document.getElementById('clubs').innerHTML=clubs.map(c=>`<div class="card"><a href="${c[1]}" target="_blank" rel="noopener" aria-label="Website ${c[0]}" style="display:block"><div style="height:72px;border-radius:12px;background:${c[4]?'var(--navy)':'#fff'};border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:52px;max-width:100%;object-fit:contain"></div></a><h3>${c[0]}</h3><p>Website: <a href="${c[1]}" target="_blank" rel="noopener">${c[1].replace(/^https:\/\/(www\.)?/,'')}</a></p>${c[2].startsWith('https://')?`<p>Contact: <a href="${c[2]}" target="_blank" rel="noopener">contactformulier</a></p>`:`<p>Secretariaat: <a href="mailto:${c[2]}">${c[2]}</a></p>`}</div>`).join('');
 document.getElementById('users').innerHTML=users.map(c=>`<div class="card"><a href="${c[2]}" target="_blank" rel="noopener" aria-label="Website ${c[0]}" style="display:block">${c[4]?`<div style="height:72px;border-radius:12px;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:8px"><img src="${c[3]}" alt="Logo ${c[0]}" loading="lazy" style="max-height:56px;max-width:100%;object-fit:contain"></div>`:`<img src="${c[3]}" alt="Foto ${c[0]}" loading="lazy" style="display:block;width:100%;height:120px;object-fit:cover;border-radius:12px">`}</a><h3>${c[0]}</h3><p>${c[1]}</p><p>Website: <a href="${c[2]}" target="_blank" rel="noopener">${c[2].replace(/^https:\/\/(www\.)?/,'')}</a></p></div>`).join('');
 document.getElementById('board').innerHTML=board.map(b=>`<tr><td><b>${b[0]}</b></td><td>${b[1]}</td></tr>`).join('');
 const pages=['home','over','piloten','clubs','nieuws','agenda','documenten','ddwv','contact','fotos'];
-const show=()=>{const h=location.hash.slice(1);const p=pages.includes(h)?h:'home';
+// Anonieme bezoekerstelling: alleen aantallen per dag, zonder cookies, IP-adres of andere persoonsgegevens (zie doPost in apps-script/Code.gs).
+// Eigen apparaat niet meetellen: open de site een keer met #niet-meten achter het adres (#wel-meten zet het weer aan).
+if(/^#(niet|wel)-meten$/.test(location.hash)){const uit=location.hash==='#niet-meten';try{uit?localStorage.setItem('niet-meten','1'):localStorage.removeItem('niet-meten');alert(uit?'Bezoeken vanaf dit apparaat tellen niet meer mee.':'Bezoeken vanaf dit apparaat tellen weer mee.')}catch(e){}}
+const tel=o=>{try{if(!API_URL||location.protocol!=='https:'||navigator.webdriver||localStorage.getItem('niet-meten'))return;navigator.sendBeacon(API_URL,JSON.stringify(o))}catch(e){}};
+let eerste=true,vorige='';
+const telPagina=p=>{const nav=performance.getEntriesByType('navigation')[0];const soort=nav?nav.type:'navigate';const start=eerste;eerste=false;if(p===vorige)return;vorige=p;
+if(!start)return tel({pagina:p});if(soort==='reload')return;if(soort!=='navigate')return tel({pagina:p});
+let van='';try{van=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+if(van===location.hostname)return tel({pagina:p});
+const m=Math.min(screen.width,screen.height);tel({pagina:p,bezoek:1,apparaat:matchMedia('(pointer:coarse)').matches?(m<600?'telefoon':'tablet'):'computer',herkomst:van})};
+const show=()=>{const h=location.hash.slice(1);const p=pages.includes(h)?h:'home';telPagina(p);
 for(const id of pages)document.getElementById('p-'+id).hidden=id!==p;
 for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+p),a.getAttribute('href')==='#'+p&&a.setAttribute('aria-current','page');
 window.scrollTo(0,0)};

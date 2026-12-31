@@ -7,13 +7,95 @@ const FOTOS_FOLDER = '1UaZfaQgEddpM0yPhkukKNjDwTPaZU37_';  // map Fotos
 const TZ = 'Europe/Amsterdam';
 
 function doGet() {
+  return ContentService.createTextOutput(data_()).setMimeType(ContentService.MimeType.JSON);
+}
+
+function data_() {
   const cache = CacheService.getScriptCache();
   let out = cache.get('data');
   if (!out) {
     out = JSON.stringify(build_());
     cache.put('data', out, 60); // hooguit 1 minuut oud
   }
-  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+  return out;
+}
+
+// ---- Bezoekersstatistieken ----
+// Telt per dag in de Google Sheet 'Websitestatistieken Terlet' (alleen zichtbaar voor de eigenaar).
+// Er worden alleen aantallen bewaard: geen IP-adressen, cookies of andere persoonsgegevens.
+// Eenmalig: voer hierboven de functie 'statistiekenInstellen' uit en geef toestemming, daarna opnieuw implementeren.
+const PAGINAS = ['home', 'over', 'piloten', 'clubs', 'nieuws', 'agenda', 'documenten', 'ddwv', 'contact', 'fotos'];
+const APPARATEN = ['telefoon', 'tablet', 'computer'];
+const TELKOP = ['Datum', 'Soort', 'Naam', 'Aantal'];
+
+function statistiekenInstellen() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('STATS_SHEET')) {
+    const ss = SpreadsheetApp.create('Websitestatistieken Terlet');
+    const sh = ss.getSheets()[0].setName('Tellingen');
+    sh.getRange('A:C').setNumberFormat('@');
+    sh.getRange(1, 1, 1, 4).setValues([TELKOP]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    props.setProperty('STATS_SHEET', ss.getId());
+  }
+  Logger.log('Klaar: ' + SpreadsheetApp.openById(props.getProperty('STATS_SHEET')).getUrl());
+}
+
+function doPost(e) {
+  const id = PropertiesService.getScriptProperties().getProperty('STATS_SHEET');
+  let o = null;
+  try { o = JSON.parse(e.postData.contents); } catch (err) {}
+  const tellingen = id && o ? tellingen_(o) : [];
+  if (tellingen.length) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(15000)) {
+      try { telOp_(SpreadsheetApp.openById(id).getSheetByName('Tellingen'), tellingen); }
+      finally { lock.releaseLock(); }
+    }
+  }
+  return ContentService.createTextOutput('ok');
+}
+
+// Alleen bekende waarden tellen mee, zodat niemand willekeurige tekst in de sheet kan zetten.
+function tellingen_(o) {
+  const t = [];
+  if (PAGINAS.indexOf(o.pagina) >= 0) {
+    t.push(['pagina', o.pagina]);
+    if (o.bezoek === 1) {
+      t.push(['bezoek', 'totaal']);
+      if (APPARATEN.indexOf(o.apparaat) >= 0) t.push(['apparaat', o.apparaat]);
+      const h = String(o.herkomst || '').toLowerCase();
+      t.push(['herkomst', !h ? 'rechtstreeks' : /^[a-z0-9][a-z0-9.-]{2,59}$/.test(h) ? h.replace(/^www\./, '') : 'overig']);
+    }
+  } else if (o.document) {
+    const doc = JSON.parse(data_()).documenten.items.filter(d => d.id === o.document)[0];
+    if (doc) t.push(['document', doc.naam]);
+  }
+  return t;
+}
+
+// Nieuwste dag staat bovenaan; alleen de bovenste rijen hoeven te worden doorzocht.
+function telOp_(sh, tellingen) {
+  const dag = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const n = Math.min(sh.getLastRow() - 1, 300);
+  const rijen = n > 0 ? sh.getRange(2, 1, n, 4).getValues() : [];
+  const vandaag = rijen.filter(r => r[0] === dag);
+  tellingen.forEach(t => {
+    if (t[0] === 'herkomst' && !vandaag.some(r => r[1] === 'herkomst' && r[2] === t[1]) &&
+        vandaag.filter(r => r[1] === 'herkomst').length >= 40) t[1] = 'overig';
+    const i = rijen.findIndex(r => r[0] === dag && r[1] === t[0] && r[2] === t[1]);
+    if (i >= 0) {
+      rijen[i][3] = Number(rijen[i][3]) + 1;
+      sh.getRange(i + 2, 4).setValue(rijen[i][3]);
+    } else {
+      const rij = [dag, t[0], t[1], 1];
+      sh.insertRowBefore(2);
+      sh.getRange(2, 1, 1, 3).setNumberFormat('@');
+      sh.getRange(2, 1, 1, 4).setFontWeight('normal').setValues([rij]);
+      rijen.unshift(rij);
+      vandaag.push(rij);
+    }
+  });
 }
 
 function plain_(s) {
