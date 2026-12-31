@@ -137,6 +137,12 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .wx-tab{width:100%;font-size:15px;border-collapse:collapse}.wx-tab td{padding:6px 0;vertical-align:top;border-bottom:1px solid var(--line)}.wx-tab td:first-child{font-weight:600;color:var(--navy);width:38%;padding-right:10px}
 .wx-blok{margin-top:14px;font-weight:700;color:var(--navy2);font-size:15px}
 .wx-bul{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;overflow-x:auto;color:var(--ink,#1d2b3a);margin:0}
+.subtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+@media(max-width:700px){.subtiles{grid-template-columns:1fr;gap:10px}}
+.subtiles a{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;background:var(--navy);color:#fff;text-decoration:none;border-radius:14px;padding:14px 16px;min-height:64px}
+.subtiles a::after{content:"→";grid-row:1/3;grid-column:3;font-size:20px}
+.subtiles a span{grid-row:1/3;font-size:26px}.subtiles a b{font-size:17px}.subtiles a small{color:#C9D6E6;font-size:13.5px;grid-column:2}
+.subtiles a:hover{background:var(--navy2)}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}
 .slides img.on{opacity:1}
 .hero-photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
@@ -204,6 +210,11 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <div class="wrap band">
 <h1 style="font-size:clamp(32px,5vw,48px)">Voor piloten</h1>
 <p class="lead">Alles wat je als piloot moet weten voordat je naar Terlet vliegt of hier je toestel stalt.</p>
+<div class="subtiles" role="navigation" aria-label="Pagina's voor piloten">
+<a href="#weer"><span aria-hidden="true">🌤️</span><b>Zweefvliegweer</b><small>Weerbulletin, METAR en TAF</small></a>
+<a href="#veld"><span aria-hidden="true">🗺️</span><b>Veldinformatie</b><small>Circuits, rijroutes en luchtruim</small></a>
+<a href="#stalling"><span aria-hidden="true">🚚</span><b>Stallen aanhangers</b><small>Tarieven en aanmelden</small></a>
+</div>
 <div class="grid" style="margin-top:36px">
 <div class="card"><h3>Luchtvaartinformatie</h3>
 <p>ICAO-code: <b>EHTL</b></p>
