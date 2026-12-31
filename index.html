@@ -396,18 +396,20 @@ if(desc.length&&!desc.includes('TS')&&!desc.includes('SH'))s=desc.map(d=>WX[d]).
 const het=desc.includes('TS')&&!desc.includes('SH');const int=m[2]==='-'?(het?'licht ':'lichte '):m[2]==='+'?(het?'zwaar ':'zware '):'';
 let r=int+s.trim();if(m[2]==='VC')r+=' in de buurt';if(m[1])r='recent: '+r;return r};
 const CL={FEW:'weinig (1-2/8)',SCT:'verspreid (3-4/8)',BKN:'gebroken (5-7/8)',OVC:'geheel bewolkt (8/8)'};
-const ft=h=>{const f=+h*100;return f.toLocaleString('nl-NL')+' ft ('+Math.round(f*0.3048/10)*10+' m)'};
-const KLEUR={BLU:'blauw: zicht ≥ 8 km, wolkenbasis ≥ 2500 ft',WHT:'wit: zicht ≥ 5 km, wolkenbasis ≥ 1500 ft',GRN:'groen: zicht ≥ 3,7 km, wolkenbasis ≥ 700 ft',
-YLO:'geel: zicht ≥ 1,6 km, wolkenbasis ≥ 300 ft',AMB:'oranje: zicht ≥ 0,8 km, wolkenbasis ≥ 200 ft',RED:'rood: zicht < 0,8 km of wolkenbasis < 200 ft',BLACK:'zwart: vliegveld gesloten'};
+const ft=h=>{const f=+h*100;return mtr(f)};
+const mtr=f=>(Math.round(f*0.3048/10)*10).toLocaleString('nl-NL')+' m';
+const kmh=k=>Math.round(k*1.852);
+const KLEUR={BLU:'blauw: zicht ≥ 8 km, wolkenbasis ≥ 760 m',WHT:'wit: zicht ≥ 5 km, wolkenbasis ≥ 460 m',GRN:'groen: zicht ≥ 3,7 km, wolkenbasis ≥ 210 m',
+YLO:'geel: zicht ≥ 1,6 km, wolkenbasis ≥ 90 m',AMB:'oranje: zicht ≥ 0,8 km, wolkenbasis ≥ 60 m',RED:'rood: zicht < 0,8 km of wolkenbasis < 60 m',BLACK:'zwart: vliegveld gesloten'};
 const RICHT=['N','NNO','NO','ONO','O','OZO','ZO','ZZO','Z','ZZW','ZW','WZW','W','WNW','NW','NNW'];
 const richting=d=>RICHT[Math.round(d/22.5)%16];
 // Eén blok weergroepen (wind, zicht, weer, wolken ...) omzetten naar regels
 function groepen(tokens){const L=[];const wolk=[];const wx=[];
 for(const t of tokens){let m;
-if(m=t.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/)){const u=m[4]==='KT'?'kt':'m/s';
- L.push(['Wind',+m[2]===0?'windstil':(m[1]==='VRB'?'variabel':m[1]+'° ('+richting(+m[1])+')')+', '+(+m[2])+' '+u+(m[3]?', windstoten tot '+(+m[3])+' '+u:'')])}
+if(m=t.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/)){const cv=x=>m[4]==='KT'?kmh(+x):Math.round(+x*3.6);
+ L.push(['Wind',+m[2]===0?'windstil':(m[1]==='VRB'?'variabel':m[1]+'° ('+richting(+m[1])+')')+', '+cv(m[2])+' km/h'+(m[3]?', windstoten tot '+cv(m[3])+' km/h':'')])}
 else if(m=t.match(/^(\d{3})V(\d{3})$/))L.push(['Windrichting','wisselend tussen '+m[1]+'° en '+m[2]+'°']);
-else if(t==='CAVOK')L.push(['Zicht','CAVOK: zicht 10 km of meer, geen wolken onder 5.000 ft en geen bijzonder weer']);
+else if(t==='CAVOK')L.push(['Zicht','CAVOK: zicht 10 km of meer, geen wolken onder 1.500 m en geen bijzonder weer']);
 else if(m=t.match(/^(\d{4})(NDV)?$/))L.push(['Zicht',m[1]==='9999'?'10 km of meer':(+m[1]>=5000?(+m[1]/1000).toLocaleString('nl-NL')+' km':(+m[1]).toLocaleString('nl-NL')+' m')]);
 else if(m=t.match(/^(FEW|SCT|BKN|OVC)(\d{3}|\/\/\/)(CB|TCU|\/\/\/)?$/))wolk.push(CL[m[1]]+(m[2]!=='///'?' op '+ft(m[2]):'')+(m[3]==='CB'?', cumulonimbus (buienwolk)':m[3]==='TCU'?', torenhoge cumulus':''));
 else if(m=t.match(/^VV(\d{3}|\/\/\/)$/))wolk.push('lucht onzichtbaar, verticaal zicht '+(m[1]!=='///'?ft(m[1]):'onbekend'));
@@ -477,7 +479,7 @@ const cloudWord=c=>{const cl=c.clouds||[];if(c.cavok)return'CAVOK';if(!cl.length
  const o={FEW:1,SCT:2,BKN:3,OVC:4,VV:5};const mx=cl.reduce((a,b)=>o[b.cov]>o[a.cov]?b:a);return{FEW:'Licht bewolkt',SCT:'Half bewolkt',BKN:'Zwaar bewolkt',OVC:'Geheel bewolkt',VV:'Lucht onzichtbaar'}[mx.cov]+(cl.some(x=>x.type==='CB')?' (CB)':'')};
 const wxShort=c=>(c.wx||[]).map(wxNL).filter(Boolean).map(s=>s.charAt(0).toUpperCase()+s.slice(1));
 const visTxt=v=>v==null?'–':v>=10000?'10 km+':v>=5000?(v/1000).toLocaleString('nl-NL')+' km':v.toLocaleString('nl-NL')+' m';
-const ceilTxt=c=>{const x=ceilOf(c);return x==null?'Geen':x.toLocaleString('nl-NL')+' ft'};
+const ceilTxt=c=>{const x=ceilOf(c);return x==null?'Geen':mtr(x)};
 const arrow=d=>d==null?'<span title="variabel">↻</span>':`<svg viewBox="0 0 24 24" width="22" height="22" style="transform:rotate(${(d+180)%360}deg);vertical-align:middle"><path d="M12 2l6 14-6-3-6 3z" fill="currentColor"/></svg>`;
 // Kompas met windpijl (pijl wijst waar de wind heen waait, staart komt uit de windrichting)
 function compass(w,varw){const R=90;let s=`<svg viewBox="-110 -110 220 220" class="wx-dial" role="img" aria-label="Windrichting ${w&&w.dir!=null?w.dir+' graden':'variabel'}">`;
@@ -488,11 +490,11 @@ if(varw){const[a,b]=varw;const p=d=>[Math.sin(d*Math.PI/180)*(R-4),-Math.cos(d*M
 if(w&&w.dir!=null)s+=`<g transform="rotate(${w.dir})"><line x1="0" y1="${-R+4}" x2="0" y2="${R-30}" stroke="#fff" stroke-width="4"/><path d="M0 ${R-14}l-11 -20h22z" fill="#fff"/></g>`;
 else s+=`<text y="8" text-anchor="middle" font-size="18" fill="#fff">variabel</text>`;
 return s+'</svg>'}
-// Windmeter 0-45 kt met naald voor de wind en markering voor uitschieters
-function gauge(w){const max=45,R=90,ang=v=>-135+Math.min(v,max)/max*270;let s=`<svg viewBox="-110 -110 220 220" class="wx-dial" role="img" aria-label="Windsnelheid ${w?w.spd:0} knopen">`;
+// Windmeter 0-80 km/h met naald voor de wind en markering voor uitschieters
+function gauge(w0){const w=w0&&{spd:kmh(w0.spd),gust:w0.gust?kmh(w0.gust):null};const max=80,R=90,ang=v=>-135+Math.min(v,max)/max*270;let s=`<svg viewBox="-110 -110 220 220" class="wx-dial" role="img" aria-label="Windsnelheid ${w?w.spd:0} kilometer per uur">`;
 s+=`<circle r="${R+12}" fill="var(--navy)"/>`;
-for(let v=0;v<=max;v+=5){const a=ang(v)*Math.PI/180,x=Math.sin(a),y=-Math.cos(a),l=v%10?7:12;s+=`<line x1="${x*R}" y1="${y*R}" x2="${x*(R-l)}" y2="${y*(R-l)}" stroke="#9FB6D3" stroke-width="2"/>`;if(v%10==0)s+=`<text x="${x*(R-28)}" y="${y*(R-28)+6}" text-anchor="middle" font-size="16" fill="#fff">${v}</text>`}
-s+=`<text y="52" text-anchor="middle" font-size="15" fill="#9FB6D3">kt</text>`;
+for(let v=0;v<=max;v+=10){const a=ang(v)*Math.PI/180,x=Math.sin(a),y=-Math.cos(a),l=v%20?7:12;s+=`<line x1="${x*R}" y1="${y*R}" x2="${x*(R-l)}" y2="${y*(R-l)}" stroke="#9FB6D3" stroke-width="2"/>`;if(v%20==0)s+=`<text x="${x*(R-28)}" y="${y*(R-28)+6}" text-anchor="middle" font-size="16" fill="#fff">${v}</text>`}
+s+=`<text y="52" text-anchor="middle" font-size="15" fill="#9FB6D3">km/h</text>`;
 if(w&&w.gust){const a=ang(w.gust)*Math.PI/180;s+=`<line x1="${Math.sin(a)*(R+2)}" y1="${-Math.cos(a)*(R+2)}" x2="${Math.sin(a)*(R-16)}" y2="${-Math.cos(a)*(R-16)}" stroke="#F2B84B" stroke-width="6" stroke-linecap="round"/>`}
 const a=ang(w?w.spd:0);s+=`<g transform="rotate(${a})"><path d="M-5 0L0 ${-R+10}L5 0z" fill="#fff"/></g><circle r="9" fill="#fff"/>`;
 return s+'</svg>'}
@@ -506,12 +508,12 @@ let h=`<div class="wx-metar"><div class="wx-head"><b>${esc2(icao)}</b><span>${ti
 h+='<div class="wx-tiles">';
 h+=tile(cat,'Indicatie',kc);
 h+=tile(`<span style="font-size:26px">${icoOf(c)}</span> ${c.temp!=null?c.temp+' °C':''}`,esc2(ws.length?ws.join(', '):(cloudWord(c)||'Geen bijzonder weer')));
-h+=tile(w?`${w.spd} <small>kt</small>`:'–',w?(w.dir!=null?w.dir+'° '+richting(w.dir):'Variabel')+(w.gust?` · uitschieters ${w.gust} kt`:''):'Wind','#2F80ED');
+h+=tile(w?`${kmh(w.spd)} <small>km/h</small>`:'–',w?(w.dir!=null?w.dir+'° '+richting(w.dir):'Variabel')+(w.gust?` · uitschieters ${kmh(w.gust)} km/h`:''):'Wind','#2F80ED');
 h+=tile(visTxt(c.vis),'Zicht',c.vis!=null&&c.vis<5000?'#D62839':'#1E9E5A');
 h+=tile(ceilTxt(c),'Plafond',(()=>{const x=ceilOf(c);return x==null||x>=3000?'#1E9E5A':x>=1000?'#2563EB':'#D62839'})());
 h+=tile(c.qnh?`${c.qnh} <small>hPa</small>`:'–','Luchtdruk (QNH)');
 h+='</div><div class="wx-dials">'+compass(w,c.varw)+gauge(w)+'</div>';
-h+=`<p class="wx-small">${c.temp!=null?'Dauwpunt '+c.dew+' °C · ':''}${(c.clouds||[]).length?'Wolken: '+c.clouds.map(x=>({FEW:'weinig',SCT:'verspreid',BKN:'gebroken',OVC:'geheel',VV:'verticaal zicht'})[x.cov]+' '+x.h.toLocaleString('nl-NL')+' ft'+(x.type?' '+x.type:'')).join(', '):(c.nsc?'Geen wolken van betekenis':'')}</p>`;
+h+=`<p class="wx-small">${c.temp!=null?'Dauwpunt '+c.dew+' °C · ':''}${(c.clouds||[]).length?'Wolken: '+c.clouds.map(x=>({FEW:'weinig',SCT:'verspreid',BKN:'gebroken',OVC:'geheel',VV:'verticaal zicht'})[x.cov]+' '+mtr(x.h)+(x.type?' '+x.type:'')).join(', '):(c.nsc?'Geen wolken van betekenis':'')}</p>`;
 return h+'</div>'}
 // TAF als tabel per uur
 function tafPeriods(raw){const tk=raw.trim().split(/\s+/);const n=new Date();
@@ -536,12 +538,12 @@ for(let h=start.getTime();h<t.v1.getTime()&&cols.length<30;h+=36e5){let s=t.ps[0
 const fmtD=d=>d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short'}),fmtH=d=>d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit'});
 const catB=c=>{const[x,k]=catOf(c);return`<span class="wx-cat" style="background:${k}">${x}</span>`};
 const wxCell=c=>`<div style="font-size:24px">${icoOf(c)}</div><div>${esc2(cloudWord(c)||'')}</div>${wxShort(c).map(x=>`<div class="wx-soft">${esc2(x)}</div>`).join('')}`;
-const windCell=c=>c.wind?`${arrow(c.wind.dir)}<div>${c.wind.dir!=null?c.wind.dir+'°':'var.'}</div><div>${c.wind.spd} kt</div>`:'–';
+const windCell=c=>c.wind?`${arrow(c.wind.dir)}<div>${c.wind.dir!=null?c.wind.dir+'°':'var.'}</div><div>${kmh(c.wind.spd)} km/h</div>`:'–';
 const rows=[['Tijd',col=>`<div class="wx-soft">${fmtD(col.t)}</div><b>${fmtH(col.t)}</b>`],
-['Code',col=>catB(col.s)],['Weer',col=>wxCell(col.s)],['Zicht',col=>visTxt(col.s.vis)],['Plafond',col=>ceilTxt(col.s)],['Wind',col=>windCell(col.s)],['Uitschieters',col=>col.s.wind&&col.s.wind.gust?col.s.wind.gust+' kt':'–']];
+['Code',col=>catB(col.s)],['Weer',col=>wxCell(col.s)],['Zicht',col=>visTxt(col.s.vis)],['Plafond',col=>ceilTxt(col.s)],['Wind',col=>windCell(col.s)],['Uitschieters',col=>col.s.wind&&col.s.wind.gust?kmh(col.s.wind.gust)+' km/h':'–']];
 const ovHtml=col=>col.ov.map(o=>{const d=[];const c=o.c,s=col.s;
  if(catOf(c)[0]!==catOf(s)[0])d.push(catB(c));if(c.wx.join()!==s.wx.join()&&c.wx.length)d.push(esc2(wxShort(c).join(', ')));if(c.vis!==s.vis)d.push('zicht '+visTxt(c.vis));if(ceilOf(c)!==ceilOf(s))d.push('plafond '+ceilTxt(c));
- if(c.wind&&(!s.wind||c.wind.spd!==s.wind.spd||c.wind.dir!==s.wind.dir||c.wind.gust!==s.wind.gust))d.push('wind '+(c.wind.dir!=null?c.wind.dir+'° ':'var. ')+c.wind.spd+' kt'+(c.wind.gust?', uitschieters '+c.wind.gust+' kt':''));
+ if(c.wind&&(!s.wind||c.wind.spd!==s.wind.spd||c.wind.dir!==s.wind.dir||c.wind.gust!==s.wind.gust))d.push('wind '+(c.wind.dir!=null?c.wind.dir+'° ':'var. ')+kmh(c.wind.spd)+' km/h'+(c.wind.gust?', uitschieters '+kmh(c.wind.gust)+' km/h':''));
  return d.length?`<div class="wx-ov"><b>${o.lbl}:</b> ${d.join(' · ')}</div>`:''}).join('');
 let h=`<p class="wx-small">Geldig van ${esc2(t.v0.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} tot ${esc2(t.v1.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} (Nederlandse tijd). Oranje regels zijn tijdelijke of mogelijke afwijkingen.</p>`;
 h+='<div class="wx-scroll"><table class="wx-taf"><tbody>';
@@ -562,7 +564,7 @@ const uitleg=L=>`<details class="wx-det"><summary>Uitleg per onderdeel</summary>
 const tabs=(id,list,body)=>`<div class="wx-tabs" role="tablist">${list.map((x,i)=>`<button type="button" role="tab" data-g="${id}" data-i="${i}" aria-selected="${i?'false':'true'}">${esc2(x[0])} <span class="wx-soft">${x[1]}</span></button>`).join('')}</div>`+list.map((x,i)=>`<div class="wx-pane" data-g="${id}" data-i="${i}"${i?' hidden':''}>${body(x)}</div>`).join('');
 let WS={};try{WS=JSON.parse(localStorage.getItem('terlet-weer')||'{}')||{}}catch(e){}
 const sec=(k,titel,body)=>`<details class="wx-sec" data-k="${k}"${WS['dicht_'+k]?'':' open'}><summary><h2 style="font-size:26px">${titel}</h2></summary>${body}</details>`;
-let h=sec('bul','Weerbulletin kleine luchtvaart',w.bulletin?`<pre class="wx-bul" style="margin-top:14px">${esc2(w.bulletin)}</pre>`:geen('Het weerbulletin is op dit moment niet beschikbaar.'));
+let h=sec('bul','Weerbulletin kleine luchtvaart',w.bulletin?`<p class="wx-small">Officiële KNMI-tekst, ongewijzigd. Let op: het bulletin gebruikt knopen (KN) en voet (VT). 10 KN ≈ 19 km/h, 1000 VT ≈ 300 m.</p><pre class="wx-bul" style="margin-top:10px">${esc2(w.bulletin)}</pre>`:geen('Het weerbulletin is op dit moment niet beschikbaar.'));
 let mh='';
 mh+=tabs('m',metars,([n,i,noot])=>{const r=M[i];if(!r)return geen('Op dit moment is er geen waarneming van '+n+' beschikbaar.');
  return (noot?`<p class="wx-small">${esc2(noot)}</p>`:'')+metarViz(r,n,i)+`<div class="wx-raw">${esc2(r)}</div>`+uitleg(wxTab(decodeMetar(r)))});
