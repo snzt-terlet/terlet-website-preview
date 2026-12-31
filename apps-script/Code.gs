@@ -24,7 +24,7 @@ function data_() {
 // Telt per dag in de Google Sheet 'Websitestatistieken Terlet' (alleen zichtbaar voor de eigenaar).
 // Er worden alleen aantallen bewaard: geen IP-adressen, cookies of andere persoonsgegevens.
 // Eenmalig: voer hierboven de functie 'statistiekenInstellen' uit en geef toestemming, daarna opnieuw implementeren.
-const PAGINAS = ['home', 'over', 'piloten', 'stalling', 'clubs', 'nieuws', 'agenda', 'documenten', 'ddwv', 'contact', 'fotos'];
+const PAGINAS = ['home', 'over', 'piloten', 'stalling', 'weer', 'clubs', 'nieuws', 'agenda', 'documenten', 'ddwv', 'contact', 'fotos'];
 const APPARATEN = ['telefoon', 'tablet', 'computer'];
 const TELKOP = ['Datum', 'Soort', 'Naam', 'Aantal'];
 
@@ -160,5 +160,46 @@ function fotos_() {
 function build_() {
   const docs = documenten_(DriveApp.getFolderById(DOCS_FOLDER), '', 0)
     .sort((a, b) => (a.map + '\u0000' + a.naam.toLowerCase()) < (b.map + '\u0000' + b.naam.toLowerCase()) ? -1 : 1);
-  return { agenda: { items: agenda_() }, documenten: { items: docs }, fotos: { items: fotos_() } };
+  let weer = null;
+  try { weer = weer_(); } catch (e) {}
+  return { agenda: { items: agenda_() }, documenten: { items: docs }, fotos: { items: fotos_() }, weer: weer };
+}
+
+// ---- Zweefvliegweer ----
+// KNMI-weerbulletin kleine luchtvaart, METAR Deelen en TAF Lelystad en De Peel.
+const KNMI = 'https://www.knmi.nl/nederland-nu/luchtvaart/';
+
+function pre_(url) {
+  try {
+    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return '';
+    const m = r.getContentText().match(/<pre[^>]*>([\s\S]*?)<\/pre>/);
+    return m ? plain_(m[1]) : '';
+  } catch (e) { return ''; }
+}
+
+function bericht_(tekst, soort, icao) {
+  const m = tekst.match(new RegExp('\\b(' + soort + ' (?:COR |AMD )?' + icao + '\\b[\\s\\S]*?)='));
+  return m ? m[1].replace(/\s+/g, ' ').trim() : null;
+}
+
+function awc_(soort, icao) {
+  try {
+    const r = UrlFetchApp.fetch('https://aviationweather.gov/api/data/' + soort.toLowerCase() + '?ids=' + icao + '&format=raw', { muteHttpExceptions: true });
+    const t = r.getResponseCode() === 200 ? r.getContentText().trim().split('\n\n')[0] : '';
+    return t ? t.replace(/\s+/g, ' ').replace(/=$/, '').trim() : null;
+  } catch (e) { return null; }
+}
+
+function weer_() {
+  const b = pre_(KNMI + 'weerbulletin-kleine-luchtvaart');
+  const m = b.match(/ZCZC\s*([\s\S]*?)\s*NNNN/);
+  const w = pre_(KNMI + 'vliegveldwaarnemingen');
+  const v = pre_(KNMI + 'vliegveldverwachtingen');
+  return {
+    opgehaald: new Date().toISOString(),
+    bulletin: (m ? m[1] : b).trim() || null,
+    metar: { EHDL: bericht_(w, 'METAR', 'EHDL') || awc_('METAR', 'EHDL') },
+    taf: { EHLE: bericht_(v, 'TAF', 'EHLE') || awc_('TAF', 'EHLE'), EHDP: bericht_(v, 'TAF', 'EHDP') || awc_('TAF', 'EHDP') }
+  };
 }
