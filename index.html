@@ -435,7 +435,7 @@ return card('TAF '+n+' ('+i+')',r,wxTab(t.kop)+t.blokken.map(b=>`<div class="wx-
 let h='<h2 style="font-size:26px">Weerbulletin kleine luchtvaart</h2>';
 h+=w.bulletin?`<pre class="wx-bul" style="margin-top:14px">${esc2(w.bulletin)}</pre>`:geen('Het weerbulletin is op dit moment niet beschikbaar.');
 h+='<h2 style="font-size:26px;margin-top:48px">Waarneming en verwachtingen</h2><div class="wx-grid">';
-h+=metar('Deelen','EHDL')+taf('Lelystad','EHLE','Op dit moment is er geen verwachting beschikbaar.')+taf('De Peel','EHDP','Op dit moment is er geen verwachting van De Peel. Dit militaire vliegveld geeft alleen een TAF uit als het open is.');
+h+=metar('Deelen','EHDL')+taf('Lelystad','EHLE','Op dit moment is er geen verwachting beschikbaar.')+taf('De Peel','EHDP','Er is nu geen TAF van De Peel beschikbaar.');
 h+='</div>';document.getElementById('weer').innerHTML=h;
 if(w.opgehaald){const o=new Date(w.opgehaald);if(!isNaN(o))document.getElementById('weer-tijd').textContent='Opgehaald: '+o.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.'}
 }).catch(()=>{document.getElementById('weer').innerHTML='<p style="color:var(--soft)">De weergegevens kunnen nu niet worden geladen. Probeer het later opnieuw.</p>'});
