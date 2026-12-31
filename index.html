@@ -126,6 +126,11 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .wx-cat{display:inline-block;color:#fff;font-weight:700;border-radius:8px;padding:3px 10px;font-size:13px}
 .wx-ov{color:#9A5B00;font-size:12.5px;text-align:left;margin:2px 0}.wx-ovcell{vertical-align:top!important}
 .wx-det{margin-top:8px}.wx-det summary{cursor:pointer;color:var(--navy2);font-weight:600;padding:6px 0}
+.wx-sec{margin-top:36px;border-top:1px solid var(--line);padding-top:8px}.wx-sec:first-child{margin-top:0;border-top:0}
+.wx-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;min-height:44px}
+.wx-sec>summary::-webkit-details-marker{display:none}
+.wx-sec>summary::after{content:"";width:12px;height:12px;border-right:3px solid var(--navy);border-bottom:3px solid var(--navy);transform:rotate(45deg);transition:transform .2s;margin-right:6px;flex:none}
+.wx-sec[open]>summary::after{transform:rotate(-135deg)}
 .wx-grid{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;margin-top:20px}
 .wx-raw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#EEF3F9;border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:var(--navy);margin:10px 0}
 .wx-tab{width:100%;font-size:15px;border-collapse:collapse}.wx-tab td{padding:6px 0;vertical-align:top;border-bottom:1px solid var(--line)}.wx-tab td:first-child{font-weight:600;color:var(--navy);width:38%;padding-right:10px}
@@ -232,7 +237,7 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <section class="page" id="p-weer" hidden>
 <div class="wrap band">
 <h1 style="font-size:clamp(32px,5vw,48px)">Zweefvliegweer</h1>
-<p class="lead">Het weerbulletin voor de kleine luchtvaart van het KNMI, de actuele waarneming (METAR) van Deelen en de verwachtingen (TAF) van Lelystad en Eindhoven, in gewone taal uitgeschreven.</p>
+<p class="lead">Het weerbulletin voor de kleine luchtvaart van het KNMI, de actuele waarnemingen (METAR) en de verwachtingen (TAF) van omliggende velden, in gewone taal uitgeschreven. Klap onderdelen in of uit; deze browser onthoudt je keuzes.</p>
 <p style="font-size:15px;color:var(--soft)">Alleen ter informatie. Gebruik voor je vluchtvoorbereiding de officiële bronnen, zoals <a href="https://www.luchtvaartmeteo.nl" target="_blank" rel="noopener">luchtvaartmeteo.nl</a> en <a href="https://www.knmi.nl/nederland-nu/luchtvaart" target="_blank" rel="noopener">knmi.nl</a>. <span id="weer-tijd"></span></p>
 <div id="weer" style="margin-top:24px"><p style="color:var(--soft)">Weergegevens worden geladen…</p></div>
 </div>
@@ -555,17 +560,20 @@ const metars=[['Deelen','EHDL'],['Eindhoven','EHEH'],['Leeuwarden','EHLW']];
 const tafs=[['Lelystad','EHLE'],['Eindhoven','EHEH'],['Leeuwarden','EHLW']];
 const uitleg=L=>`<details class="wx-det"><summary>Uitleg per onderdeel</summary>${L}</details>`;
 const tabs=(id,list,body)=>`<div class="wx-tabs" role="tablist">${list.map((x,i)=>`<button type="button" role="tab" data-g="${id}" data-i="${i}" aria-selected="${i?'false':'true'}">${esc2(x[0])} <span class="wx-soft">${x[1]}</span></button>`).join('')}</div>`+list.map((x,i)=>`<div class="wx-pane" data-g="${id}" data-i="${i}"${i?' hidden':''}>${body(x)}</div>`).join('');
-let h='<h2 style="font-size:26px">Weerbulletin kleine luchtvaart</h2>';
-h+=w.bulletin?`<pre class="wx-bul" style="margin-top:14px">${esc2(w.bulletin)}</pre>`:geen('Het weerbulletin is op dit moment niet beschikbaar.');
-h+='<h2 style="font-size:26px;margin-top:48px">Actueel weer (METAR)</h2>';
-h+=tabs('m',metars,([n,i,noot])=>{const r=M[i];if(!r)return geen('Op dit moment is er geen waarneming van '+n+' beschikbaar.');
+let WS={};try{WS=JSON.parse(localStorage.getItem('terlet-weer')||'{}')||{}}catch(e){}
+const sec=(k,titel,body)=>`<details class="wx-sec" data-k="${k}"${WS['dicht_'+k]?'':' open'}><summary><h2 style="font-size:26px">${titel}</h2></summary>${body}</details>`;
+let h=sec('bul','Weerbulletin kleine luchtvaart',w.bulletin?`<pre class="wx-bul" style="margin-top:14px">${esc2(w.bulletin)}</pre>`:geen('Het weerbulletin is op dit moment niet beschikbaar.'));
+let mh='';
+mh+=tabs('m',metars,([n,i,noot])=>{const r=M[i];if(!r)return geen('Op dit moment is er geen waarneming van '+n+' beschikbaar.');
  return (noot?`<p class="wx-small">${esc2(noot)}</p>`:'')+metarViz(r,n,i)+`<div class="wx-raw">${esc2(r)}</div>`+uitleg(wxTab(decodeMetar(r)))});
-h+='<h2 style="font-size:26px;margin-top:48px">Verwachting (TAF)</h2>';
-h+=tabs('t',tafs,([n,i])=>{const r=T[i];if(!r)return geen('Er is nu geen TAF van '+n+' beschikbaar.');const d=decodeTaf(r);
- return tafViz(r)+`<div class="wx-raw">${esc2(r)}</div>`+uitleg(wxTab(d.kop)+d.blokken.map(b=>`<div class="wx-blok">${esc2(b.titel)}</div>`+(b.regels.length?wxTab(b.regels):'')).join(''))});
-h+='<p class="wx-small" style="margin-top:16px">De code (VFR, MVFR, IFR, LIFR) is een indicatie op basis van zicht en wolkenbasis, geen officieel oordeel.</p>';
+h+=sec('metar','Actueel weer (METAR)',mh);
+h+=sec('taf','Verwachting (TAF)',tabs('t',tafs,([n,i])=>{const r=T[i];if(!r)return geen('Er is nu geen TAF van '+n+' beschikbaar.');const d=decodeTaf(r);
+ return tafViz(r)+`<div class="wx-raw">${esc2(r)}</div>`+uitleg(wxTab(d.kop)+d.blokken.map(b=>`<div class="wx-blok">${esc2(b.titel)}</div>`+(b.regels.length?wxTab(b.regels):'')).join(''))})+'<p class="wx-small" style="margin-top:16px">De code (VFR, MVFR, IFR, LIFR) is een indicatie op basis van zicht en wolkenbasis, geen officieel oordeel.</p>');
 const box=document.getElementById('weer');box.innerHTML=h;
-box.querySelectorAll('.wx-tabs button').forEach(b=>b.onclick=()=>{const g=b.dataset.g;box.querySelectorAll(`.wx-tabs button[data-g="${g}"]`).forEach(x=>x.setAttribute('aria-selected',x===b));box.querySelectorAll(`.wx-pane[data-g="${g}"]`).forEach(p=>p.hidden=p.dataset.i!==b.dataset.i)});
+const bewaar=()=>{try{localStorage.setItem('terlet-weer',JSON.stringify(WS))}catch(e){}};
+const kies=(b,save)=>{const g=b.dataset.g;box.querySelectorAll(`.wx-tabs button[data-g="${g}"]`).forEach(x=>x.setAttribute('aria-selected',x===b));box.querySelectorAll(`.wx-pane[data-g="${g}"]`).forEach(p=>p.hidden=p.dataset.i!==b.dataset.i);if(save){WS['veld_'+g]=b.textContent.trim().split(' ').pop();bewaar()}};
+box.querySelectorAll('.wx-tabs button').forEach(b=>{b.onclick=()=>kies(b,true);if(WS['veld_'+b.dataset.g]===b.textContent.trim().split(' ').pop())kies(b,false)});
+box.querySelectorAll('.wx-sec').forEach(d=>d.addEventListener('toggle',()=>{WS['dicht_'+d.dataset.k]=!d.open;bewaar()}));
 if(w.opgehaald){const o=new Date(w.opgehaald);if(!isNaN(o))document.getElementById('weer-tijd').textContent='Opgehaald: '+o.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.'}
 }).catch(()=>{document.getElementById('weer').innerHTML='<p style="color:var(--soft)">De weergegevens kunnen nu niet worden geladen. Probeer het later opnieuw.</p>'});
 getData('agenda').then(j=>{
