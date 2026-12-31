@@ -611,6 +611,12 @@ for(;i<tk.length;i++){const t=tk[i];
 ps.forEach(p=>p.c=wxCond(p.tokens));return{v0,v1,ps}}
 const merge=(a,b)=>{const r={...a,clouds:a.clouds,wx:a.wx};if(b.wind)r.wind=b.wind;if(b.vis!=null)r.vis=b.vis;if(b.clouds.length||b.nsc){r.clouds=b.clouds;r.nsc=b.nsc;r.cavok=b.cavok}
  if(b.wx.length)r.wx=b.wx;else if(b.nsw||b.cavok)r.wx=[];return r};
+// Bij overlap van tijdelijke groepen: per element de slechtste waarde
+const wxSev=c=>Math.max(0,...(c.wx||[]).map(w=>(/TS/.test(w)?5:/GR|GS|FZ/.test(w)?4:/SN|PL/.test(w)?3:/RA|DZ/.test(w)?2:1)+(String(w)[0]==='+'?.5:0)));
+function worst(s,cs){if(!cs.length)return s;if(cs.length===1)return cs[0];const r={...cs[0]};const vn=c=>c.vis==null?1e9:c.vis,cn=c=>{const x=ceilOf(c);return x==null?1e9:x};
+ for(const c of cs){if(vn(c)<vn(r))r.vis=c.vis;if(cn(c)<cn(r)){r.clouds=c.clouds;r.nsc=c.nsc;r.cavok=c.cavok}if(wxSev(c)>wxSev(r))r.wx=c.wx;}
+ const ws=cs.filter(c=>c.wind);if(ws.length){const w=ws.reduce((a,c)=>c.wind.spd>a.wind.spd?c:a).wind;const g=Math.max(0,...ws.map(c=>c.wind.gust||0));r.wind={...w,gust:g||null}}
+ return r}
 function tafViz(raw){const t=tafPeriods(raw);if(!t)return'';const cols=[];
 const start=new Date(t.v0);start.setUTCMinutes(0,0,0);if(start<Date.now()-36e5)start.setTime(Math.floor(Date.now()/36e5)*36e5);
 const fT=d=>d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit'});const dK=d=>d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam'}),fD=d=>d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short'});
@@ -619,7 +625,7 @@ for(let h=start.getTime();h<t.v1.getTime()&&cols.length<30;h+=36e5){let s=t.ps[0
  for(const p of t.ps)if((p.type==='FM'||p.type==='BECMG')&&p.from.getTime()<=h){s=p.type==='FM'?merge({wx:[],clouds:[]},p.c):merge(s,p.c)}
  // TEMPO en PROB overschrijven voor hun periode alleen de elementen die erin staan
  const ov=t.ps.filter(p=>(p.type==='TEMPO'||p.type==='PROB')&&p.from.getTime()<=h&&h<p.to.getTime());
- let d=s;for(const p of ov)d=merge(d,p.c);
+ const d=worst(s,ov.map(p=>merge(s,p.c)));
  const ch={cat:catOf(d)[0]!==catOf(s)[0],wx:d.wx.join()!==s.wx.join()||cloudWord(d)!==cloudWord(s),vis:d.vis!==s.vis,ceil:ceilOf(d)!==ceilOf(s),
   wind:!!d.wind&&(!s.wind||d.wind.spd!==s.wind.spd||d.wind.dir!==s.wind.dir),gust:!!d.wind&&(!s.wind||d.wind.gust!==s.wind.gust)};
  const lbl=ov.map(p=>(p.type==='TEMPO'?'Tijdelijk':'Kans '+p.prob+'%')+' '+fT(p.from)+'–'+(dK(p.to)!==dK(p.from)?fD(p.to)+' ':'')+fT(p.to));
