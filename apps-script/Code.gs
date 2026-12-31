@@ -24,7 +24,7 @@ function data_() {
 // Telt per dag in de Google Sheet 'Websitestatistieken Terlet' (alleen zichtbaar voor de eigenaar).
 // Er worden alleen aantallen bewaard: geen IP-adressen, cookies of andere persoonsgegevens.
 // Eenmalig: voer hierboven de functie 'statistiekenInstellen' uit en geef toestemming, daarna opnieuw implementeren.
-const PAGINAS = ['home', 'over', 'piloten', 'stalling', 'weer', 'clubs', 'nieuws', 'agenda', 'documenten', 'ddwv', 'contact', 'fotos'];
+const PAGINAS = ['home', 'over', 'piloten', 'weer', 'veld', 'stalling', 'clubs', 'nieuws', 'agenda', 'documenten', 'ddwv', 'contact', 'fotos'];
 const APPARATEN = ['telefoon', 'tablet', 'computer'];
 const TELKOP = ['Datum', 'Soort', 'Naam', 'Aantal'];
 
