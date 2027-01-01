@@ -126,6 +126,9 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .wx-taf th{position:sticky;left:0;background:#F1F5FA;color:var(--navy);text-align:left;padding:10px 12px;font-weight:600;border-bottom:1px solid var(--line);z-index:1;white-space:nowrap}
 .wx-taf td{text-align:center;padding:8px 10px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);min-width:108px;vertical-align:middle}
 .wx-taf td.wx-ovv{background:#FFF1DC;box-shadow:inset 0 3px 0 #E8A33D}
+.wx-radar{position:relative;width:100%;height:520px;margin-top:10px;border-radius:12px;overflow:hidden;background:#E6EBF2}
+.wx-radar iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media(max-width:560px){.wx-radar{height:440px}}
 .wx-tafiss{margin:0 0 4px;font-size:15px}
 .wx-tlbl{display:inline-block;margin-top:4px;background:#E6EBF2;color:var(--navy);border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .wx-ovkey{background:#FFF1DC;border-bottom:3px solid #E8A33D;padding:0 4px;color:#9A5B00;font-weight:600}
@@ -720,12 +723,14 @@ mh+=tabs('m',metars,([n,i,noot])=>{const r=M[i];if(!r)return geen('Op dit moment
 h+=sec('metar','Actueel weer (METAR)',mh);
 h+=sec('taf','Verwachting (TAF)',tabs('t',tafs,([n,i])=>{const r=T[i];if(!r)return geen('Er is nu geen TAF van '+n+' beschikbaar.');const d=decodeTaf(r);
  return tafViz(r)+`<div class="wx-raw">${esc2(r)}</div>`+uitleg(wxTab(d.kop)+d.blokken.map(b=>`<div class="wx-blok">${esc2(b.titel)}</div>`+(b.regels.length?wxTab(b.regels):'')).join(''))})+'<p class="wx-small" style="margin-top:16px">De code (VFR, MVFR, IFR, LIFR) is een indicatie op basis van zicht en wolkenbasis, geen officieel oordeel.</p>');
+h+=sec('radar','Neerslagradar',`<p class="wx-small">Neerslagradar rond Terlet. Zoom en verschuif de kaart; met de tijdbalk onderin kun je terugkijken. Kaart van Windy.com.</p><div class="wx-radar" data-src="https://embed.windy.com/embed2.html?lat=52.06&amp;lon=5.94&amp;detailLat=52.06&amp;detailLon=5.94&amp;width=650&amp;height=450&amp;zoom=8&amp;level=surface&amp;overlay=radar&amp;product=radar&amp;menu=&amp;message=true&amp;marker=true&amp;calendar=now&amp;pressure=&amp;type=map&amp;location=coordinates&amp;detail=&amp;metricWind=km%2Fh&amp;metricTemp=%C2%B0C&amp;radarRange=-1"></div>`);
 const NS=notamStatus(w);if(NS){h+=sec('notam',`NOTAM's gebieden ${notamSamenvatting(NS)}`,notamHtml(NS));window.terletNotam=NS;veldNotam(NS)}
 const box=document.getElementById('weer');box.innerHTML=h;
 const bewaar=()=>{try{localStorage.setItem('terlet-weer',JSON.stringify(WS))}catch(e){}};
 const kies=(b,save)=>{const g=b.dataset.g;box.querySelectorAll(`.wx-tabs button[data-g="${g}"]`).forEach(x=>x.setAttribute('aria-selected',x===b));box.querySelectorAll(`.wx-pane[data-g="${g}"]`).forEach(p=>p.hidden=p.dataset.i!==b.dataset.i);if(save){WS['veld_'+g]=b.textContent.trim().split(' ').pop();bewaar()}};
 box.querySelectorAll('.wx-tabs button').forEach(b=>{b.onclick=()=>kies(b,true);if(WS['veld_'+b.dataset.g]===b.textContent.trim().split(' ').pop())kies(b,false)});
-box.querySelectorAll('.wx-sec').forEach(d=>d.addEventListener('toggle',()=>{WS['dicht_'+d.dataset.k]=!d.open;bewaar()}));
+const radar=()=>{const r=box.querySelector('.wx-radar');if(!r||r.firstChild||!r.closest('details').open)return;const f=document.createElement('iframe');f.src=r.dataset.src;f.title='Neerslagradar';f.loading='lazy';f.allowFullscreen=true;r.appendChild(f)};
+box.querySelectorAll('.wx-sec').forEach(d=>d.addEventListener('toggle',()=>{WS['dicht_'+d.dataset.k]=!d.open;bewaar();radar()}));radar();
 if(w.opgehaald){const o=new Date(w.opgehaald);if(!isNaN(o))document.getElementById('weer-tijd').textContent='Opgehaald: '+o.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.'}
 }).catch(()=>{document.getElementById('weer').innerHTML='<p style="color:var(--soft)">De weergegevens kunnen nu niet worden geladen. Probeer het later opnieuw.</p>'});
 getData('agenda').then(j=>{
