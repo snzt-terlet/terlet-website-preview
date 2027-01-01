@@ -478,7 +478,8 @@ document.getElementById('home-agenda').innerHTML=ag.map(agRow).join('');
 const esc2=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dNL=s=>new Date(s.length==10?s+'T12:00:00':s).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Amsterdam'});
 const tNL=s=>new Date(s).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'});
-const agCard=(a,max)=>`<article class="card"><span class="meta">${esc2(dNL(a.start))}${a.eind?' – '+esc2(dNL(a.eind)):''}${a.heledag?'':' · '+esc2(tNL(a.start))}${a.locatie?' · '+esc2(a.locatie):''}</span><h3>${esc2(a.titel)}</h3>${(a.tekst||'').split(/\n+/).filter(Boolean).slice(0,max).map(x=>`<p>${esc2(x)}</p>`).join('')}</article>`;
+const linkify=s=>esc2(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>`);
+const agCard=(a,max)=>`<article class="card"><span class="meta">${esc2(dNL(a.start))}${a.eind?' – '+esc2(dNL(a.eind)):''}${a.heledag?'':' · '+esc2(tNL(a.start))}${a.locatie?' · '+esc2(a.locatie):''}</span><h3>${esc2(a.titel)}</h3>${(a.tekst||'').split(/\n+/).filter(Boolean).slice(0,max).map(x=>`<p>${linkify(x)}</p>`).join('')}</article>`;
 const none='<p style="color:var(--soft)">Er staan op dit moment geen activiteiten gepland.</p>';
 // Live gegevens via Google Apps Script (zie apps-script/Code.gs). Leeg = alleen de bestanden die GitHub bijwerkt.
 const API_URL='https://script.google.com/macros/s/AKfycbzbkt9IVKOWkXVEH1kZ7JIVG8bn3hKEcmsPnDWn-DdGRGVt7iudU-FVQNOxj2OwLqk/exec';
