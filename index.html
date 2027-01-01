@@ -98,6 +98,9 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 #docs{display:grid;grid-template-columns:1fr;column-gap:16px}#docs>h2,#docs>p{grid-column:1/-1}
 @media(min-width:900px){#docs{grid-template-columns:1fr 1fr}}
 #lightbox[hidden]{display:none!important}
+#nw-pop[hidden]{display:none!important}
+.nw-open{flex:0 0 auto;padding:0;border:0;background:none;cursor:zoom-in;line-height:0;border-radius:10px}
+.nw-open:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 .lb-btn{position:absolute;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .lb-btn:hover{background:rgba(255,255,255,.3)}
 #gallery .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
@@ -359,6 +362,10 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 <p style="margin-top:24px;font-size:15px;color:var(--soft)">Heb jij ook een mooie foto van Terlet? Stuur hem dan naar <a href="mailto:webfoto@terlet.nl?subject=Foto%20voor%20de%20website">webfoto@terlet.nl</a>.</p>
 </div>
 </section>
+<div id="nw-pop" hidden role="dialog" aria-modal="true" aria-label="Foto" style="position:fixed;inset:0;z-index:111;background:rgba(5,12,22,.92);display:flex;align-items:center;justify-content:center">
+<img id="nw-pop-img" alt="" style="max-width:94vw;max-height:88vh;object-fit:contain;border-radius:6px;box-shadow:0 6px 30px rgba(0,0,0,.5)">
+<button type="button" id="nw-pop-close" class="lb-btn" aria-label="Sluiten" style="top:14px;right:14px">×</button>
+</div>
 <div id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Foto" style="position:fixed;inset:0;z-index:110;background:rgba(5,12,22,.92);display:flex;align-items:center;justify-content:center">
 <img id="lb-img" alt="" style="max-width:94vw;max-height:88vh;object-fit:contain;border-radius:6px;box-shadow:0 6px 30px rgba(0,0,0,.5)">
 <button type="button" id="lb-close" class="lb-btn" aria-label="Sluiten" style="top:14px;right:14px">×</button>
@@ -446,7 +453,7 @@ const safeUrl=u=>{u=String(u||'').trim();if(!/^https:\/\//i.test(u))return '';co
 const csv=s=>{const r=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c=='"'){if(s[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);r.push(row);row=[];f=''}else if(c!='\r')f+=c}if(f||row.length){row.push(f);r.push(row)}return r};
 const when=d=>{let m=d.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);return null};
 const nl=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
-const item=n=>`<article class="card${n.f?' nw-foto':''}">${n.f?`<img class="nw-img" src="${esc(n.f)}" alt="" loading="lazy">`:''}<div class="nw-txt"><span class="meta">${esc(n.d)}</span><h3>${esc(n.t)}</h3>${n.b.split(/\n+/).map(x=>`<p>${esc(x)}</p>`).join('')}${n.l?`<a class="more" href="${esc(n.l)}" target="_blank" rel="noopener">Lees meer →</a>`:''}</div></article>`;
+const item=n=>`<article class="card${n.f?' nw-foto':''}">${n.f?`<button type="button" class="nw-open" data-src="${esc(n.f)}" aria-label="Foto groot bekijken"><img class="nw-img" src="${esc(n.f)}" alt="" loading="lazy"></button>`:''}<div class="nw-txt"><span class="meta">${esc(n.d)}</span><h3>${esc(n.t)}</h3>${n.b.split(/\n+/).map(x=>`<p>${esc(x)}</p>`).join('')}${n.l?`<a class="more" href="${esc(n.l)}" target="_blank" rel="noopener">Lees meer →</a>`:''}</div></article>`;
 fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(NEWS_SHEET_ID)}/gviz/tq?tqx=out:csv&headers=1`).then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
 const rows=csv(txt);if(rows.length<2)return;const h=rows[0].map(x=>x.trim().toLowerCase());const col=k=>h.indexOf(k);
 const items=rows.slice(1).map((r,i)=>{const g=k=>col(k)<0?'':(r[col(k)]||'').trim();const dt=when(g('datum'));return{i,dt,d:dt?nl(dt):g('datum'),t:g('titel'),b:g('tekst'),f:safeUrl(g('foto')),l:safeUrl(g('link'))&&g('link')}}).filter(n=>n.t);
@@ -454,6 +461,11 @@ if(!items.length)return;
 items.sort((a,b)=>(b.dt||0)-(a.dt||0)||a.i-b.i);
 document.getElementById('home-news').innerHTML=items.slice(0,3).map(item).join('');
 document.getElementById('news').innerHTML=items.map(item).join('');
+const np=document.getElementById('nw-pop'),npi=document.getElementById('nw-pop-img');
+const npClose=()=>{np.hidden=true;npi.removeAttribute('src');document.body.style.overflow=''};
+document.querySelectorAll('.nw-open').forEach(b=>b.onclick=()=>{npi.src=b.dataset.src.replace(/sz=w1000$/,'sz=w2000');np.hidden=false;document.body.style.overflow='hidden';document.getElementById('nw-pop-close').focus()});
+document.getElementById('nw-pop-close').onclick=npClose;np.addEventListener('click',e=>{if(e.target===np)npClose()});
+document.addEventListener('keydown',e=>{if(!np.hidden&&e.key==='Escape')npClose()});
 }).catch(()=>{});
 }
 const agRow=a=>`<div style="display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)"><span style="font-family:'Space Grotesk';font-weight:700;color:var(--navy);min-width:200px">${F(a[1])}</span><span><b>${a[0]}</b><br><span style="color:var(--soft);font-size:15px">${a[2]}</span></span></div>`;
