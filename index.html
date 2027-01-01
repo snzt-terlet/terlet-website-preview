@@ -126,7 +126,8 @@ header.open .menu-btn span:nth-child(3){transform:translateY(-8px) rotate(-45deg
 .wx-taf th{position:sticky;left:0;background:#F1F5FA;color:var(--navy);text-align:left;padding:10px 12px;font-weight:600;border-bottom:1px solid var(--line);z-index:1;white-space:nowrap}
 .wx-taf td{text-align:center;padding:8px 10px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);min-width:108px;vertical-align:middle}
 .wx-taf td.wx-ovv{background:#FFF1DC;box-shadow:inset 0 3px 0 #E8A33D}
-.wx-tlbl{display:inline-block;margin-top:4px;background:#E8A33D;color:#fff;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.wx-tafiss{margin:0 0 4px;font-size:15px}
+.wx-tlbl{display:inline-block;margin-top:4px;background:#E6EBF2;color:var(--navy);border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .wx-ovkey{background:#FFF1DC;border-bottom:3px solid #E8A33D;padding:0 4px;color:#9A5B00;font-weight:600}
 .wx-cat{display:inline-block;color:#fff;font-weight:700;border-radius:8px;padding:3px 10px;font-size:13px}
 .wx-ov{color:#9A5B00;font-size:12.5px;text-align:left;margin:2px 0}.wx-ovcell{vertical-align:top!important}
@@ -645,17 +646,19 @@ for(let h=start.getTime();h<t.v1.getTime()&&cols.length<30;h+=36e5){let s=t.ps[0
  const d=worst(s,ov.map(p=>merge(s,p.c)));
  const ch={cat:catOf(d)[0]!==catOf(s)[0],wx:d.wx.join()!==s.wx.join()||cloudWord(d)!==cloudWord(s),vis:d.vis!==s.vis,ceil:ceilOf(d)!==ceilOf(s),
   wind:!!d.wind&&(!s.wind||d.wind.spd!==s.wind.spd||d.wind.dir!==s.wind.dir),gust:!!d.wind&&(!s.wind||d.wind.gust!==s.wind.gust)};
- const lbl=ov.map(p=>(p.type==='TEMPO'?'Tijdelijk':'Kans '+p.prob+'%')+' '+fT(p.from)+'–'+(dK(p.to)!==dK(p.from)?fD(p.to)+' ':'')+fT(p.to));
+ const lbl=ov.filter(p=>p.type==='PROB'&&p.prob).map(p=>'Kans '+p.prob+'%');
  cols.push({t:new Date(h),s,d,ch,lbl,any:Object.values(ch).some(Boolean)})}
 const fmtD=d=>d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short'}),fmtH=d=>d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit'});
 const catB=c=>{const[x,k]=catOf(c);return`<span class="wx-cat" style="background:${k}">${x}</span>`};
 const wxCell=c=>`<div style="font-size:24px">${icoOf(c)}</div><div>${esc2(cloudWord(c)||'')}</div>${wxShort(c).map(x=>`<div class="wx-soft">${esc2(x)}</div>`).join('')}`;
 const windCell=c=>c.wind?`${arrow(c.wind.dir)}<div>${c.wind.dir!=null?c.wind.dir+'°':'var.'}</div><div>${kmh(c.wind.spd)} km/h</div>`:'–';
-const rows=[['Tijd',null,col=>`<div class="wx-soft">${fmtD(col.t)}</div><b>${fmtH(col.t)}</b>${col.any?col.lbl.map(l=>`<div class="wx-tlbl">${esc2(l)}</div>`).join(''):''}`],
+const rows=[['Tijd',null,col=>`<div class="wx-soft">${fmtD(col.t)}</div><b>${fmtH(col.t)}</b>${col.lbl.length?[...new Set(col.lbl)].map(l=>`<div class="wx-tlbl">${esc2(l)}</div>`).join(''):''}`],
 ['Code','cat',col=>catB(col.d)],['Weer','wx',col=>wxCell(col.d)],['Zicht','vis',col=>visTxt(col.d.vis)],['Plafond','ceil',col=>ceilTxt(col.d)],['Wind','wind',col=>windCell(col.d)],['Uitschieters','gust',col=>col.d.wind&&col.d.wind.gust?kmh(col.d.wind.gust)+' km/h':'–']];
-let h=`<p class="wx-small">Geldig van ${esc2(t.v0.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} tot ${esc2(t.v1.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} (Nederlandse tijd). <span class="wx-ovkey">Oranje</span> waarden gelden tijdelijk of zijn een kans (zie bovenin de kolom); daarbuiten geldt de algemene verwachting.</p>`;
+const iss=(raw.match(/\b(\d{2})(\d{2})(\d{2})Z\b/)||[]);let issD=null;if(iss.length){const n=new Date();issD=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),+iss[1],+iss[2],+iss[3]));if(issD-n>864e5*10)issD.setUTCMonth(issD.getUTCMonth()-1)}
+const lt=d=>esc2(d.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' LT';
+let h=`${issD?`<p class="wx-tafiss">TAF opgesteld: <b>${lt(issD)}</b></p>`:''}<p class="wx-small">Geldig van ${lt(t.v0)} tot ${lt(t.v1)}. Tijdelijke afwijkingen en kansen zijn in de tabel verwerkt; bij een kans staat het percentage bovenin de kolom.</p>`;
 h+='<div class="wx-scroll"><table class="wx-taf"><tbody>';
-for(const[r,k,f]of rows)h+=`<tr><th>${r}</th>${cols.map(col=>`<td${(k?col.ch[k]:col.any)?' class="wx-ovv"':''}>${f(col)}</td>`).join('')}</tr>`;
+for(const[r,k,f]of rows)h+=`<tr><th>${r}</th>${cols.map(col=>`<td>${f(col)}</td>`).join('')}</tr>`;
 return h+'</tbody></table></div>'}
 
 // ---- NOTAM-status van de gebieden rond Terlet (via het Google-script en autorouter) ----
