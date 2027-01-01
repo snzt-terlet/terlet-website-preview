@@ -1,10 +1,26 @@
 {
  "items": [
   {
-   "start": "2027-01-02",
-   "eind": "",
+   "start": "2027-04-26",
+   "eind": "2027-04-30",
    "heledag": true,
-   "titel": "Test",
+   "titel": "Voorjaarskamp ZC Flevo",
+   "tekst": "",
+   "locatie": ""
+  },
+  {
+   "start": "2027-05-03",
+   "eind": "2027-05-14",
+   "heledag": true,
+   "titel": "NK Zweefvliegen 2027",
+   "tekst": "Nederlandse Kampioenschappen Zweefvliegen op Terlet. Trainingsdagen maandag 3 en dinsdag 4 mei, openingsbriefing dinsdagavond 4 mei. Wedstrijd van woensdag 5 tot en met vrijdag 14 mei, prijsuitreiking vrijdagavond 14 mei.\nMeer informatie en aanmelden (vanaf 2 januari): https://www.nkzweefvliegen.nl/",
+   "locatie": "Terlet"
+  },
+  {
+   "start": "2027-08-02",
+   "eind": "2027-08-13",
+   "heledag": true,
+   "titel": "Lokaal zomerkamp ZC Flevo",
    "tekst": "",
    "locatie": ""
   }
